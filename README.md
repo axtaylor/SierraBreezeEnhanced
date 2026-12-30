@@ -51,17 +51,6 @@ corners look when a window is tiled or maximized.
 
 ## Install a prebuilt package
 
-- Ubuntu:
-```sh
-sudo add-apt-repository ppa:krisives/sierrabreezeenhanced
-sudo apt update
-sudo apt install sierrabreezeenhanced
-```
-- openSUSE:
-```sh
-sudo zypper ar obs://home:trmdi trmdi
-sudo zypper in SierraBreezeEnhanced
-```
 - Arch Linux:
 ```
 git clone https://aur.archlinux.org/kwin-decoration-sierra-breeze-enhanced-git.git
@@ -69,13 +58,6 @@ cd kwin-decoration-sierra-breeze-enhanced-git
 makepkg -si
 cd ..
 rm -rf kwin-decoration-sierra-breeze-enhanced-git
-```
-
-- Alpine Linux:
-``` shell
-sudo echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories
-sudo apk update
-sudo apk add sierrabreezeenhanced
 ```
 
 ## Install from source
