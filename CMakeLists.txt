@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(SierraBreezeModern)
+project(sierrabreezeenhanced)
 set(PROJECT_VERSION "2.1.1")
 set(PROJECT_VERSION_MAJOR 0)
 
@@ -42,7 +42,7 @@ check_cxx_source_compiles("
       using KDecoration3::Decoration::setBorderRadius;
   };
   int main() { return 0; }
-" SBM_HAVE_BORDER_RADIUS)
+" BREEZE_HAVE_BORDER_RADIUS)
 unset(CMAKE_REQUIRED_LIBRARIES)
 
 if(NOT WIN32 AND NOT APPLE)
@@ -56,7 +56,7 @@ if(NOT WIN32 AND NOT APPLE)
   )
 endif()
 
-add_definitions(-DTRANSLATION_DOMAIN="sierrabreezemodern")
+add_definitions(-DTRANSLATION_DOMAIN="breeze_kwin_deco")
 
 find_package(
   KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS Config IconThemes CoreAddons GuiAddons
@@ -75,36 +75,36 @@ set_package_properties(
 
 if(UNIX AND NOT APPLE)
 
-  set(SBM_HAVE_X11 ${XCB_XCB_FOUND})
+  set(BREEZE_HAVE_X11 ${XCB_XCB_FOUND})
 
 else()
 
-  set(SBM_HAVE_X11 FALSE)
+  set(BREEZE_HAVE_X11 FALSE)
 
 endif()
 
 # ################ configuration #################
-configure_file(config-sbm.h.cmake
-               ${CMAKE_CURRENT_BINARY_DIR}/config-sbm.h)
+configure_file(config-breeze.h.cmake
+               ${CMAKE_CURRENT_BINARY_DIR}/config-breeze.h)
 
 # ################ includes #################
-add_subdirectory(libsbmcommon)
+add_subdirectory(libbreezecommon)
 
 # ################ decoration target #################
 # plugin classes
-set(sierrabreezemodern_SRCS
-    sbmbutton.cpp sbmdecoration.cpp sbmexceptionlist.cpp
-    sbmsettingsprovider.cpp sbmsizegrip.cpp)
+set(sierrabreezeenhanced_SRCS
+    breezebutton.cpp breezedecoration.cpp breezeexceptionlist.cpp
+    breezesettingsprovider.cpp breezesizegrip.cpp)
 
-kconfig_add_kcfg_files(sierrabreezemodern_SRCS sbmsettings.kcfgc)
+kconfig_add_kcfg_files(sierrabreezeenhanced_SRCS breezesettings.kcfgc)
 
 # The settings UI is provided by the separate module in config/.
-add_library(sierrabreezemodern MODULE ${sierrabreezemodern_SRCS})
+add_library(sierrabreezeenhanced MODULE ${sierrabreezeenhanced_SRCS})
 
 target_link_libraries(
-  sierrabreezemodern
+  sierrabreezeenhanced
   PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets
-          sierrabreezemoderncommon6
+          sierrabreezeenhancedcommon6
           KDecoration3::KDecoration
           KF6::IconThemes
           KF6::ConfigCore
@@ -112,16 +112,16 @@ target_link_libraries(
           KF6::GuiAddons
           KF6::ConfigGui)
 
-if(SBM_HAVE_X11)
+if(BREEZE_HAVE_X11)
   if(NOT TARGET Qt6::GuiPrivate)
     find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
   endif()
-  target_link_libraries(sierrabreezemodern PRIVATE Qt6::GuiPrivate XCB::XCB)
+  target_link_libraries(sierrabreezeenhanced PRIVATE Qt6::GuiPrivate XCB::XCB)
 endif()
 
-install(TARGETS sierrabreezemodern
+install(TARGETS sierrabreezeenhanced
         DESTINATION ${KDE_INSTALL_PLUGINDIR}/${KDECORATION_PLUGIN_DIR})
-kcmutils_generate_desktop_file(sierrabreezemodern)
+kcmutils_generate_desktop_file(sierrabreezeenhanced)
 
 
 add_subdirectory(config)

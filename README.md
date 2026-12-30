@@ -1,6 +1,6 @@
-# SierraBreezeModern
+# Sierra Breeze Enhanced
 
-SierraBreezeModern is a native KWin window decoration for KDE Plasma 6. It lets
+Sierra Breeze Enhanced is a native KWin window decoration for KDE Plasma 6. It lets
 you position the window title, customize buttons and shadows, and control how
 corners look when a window is tiled or maximized.
 
@@ -10,6 +10,35 @@ corners look when a window is tiled or maximized.
 ![Active window buttons](screenshots/ActiveButtons.gif)
 
 ![Inactive window buttons](screenshots/InactiveButtons.gif)
+
+## Install a prebuilt package
+
+- Ubuntu:
+```sh
+sudo add-apt-repository ppa:krisives/sierrabreezeenhanced
+sudo apt update
+sudo apt install sierrabreezeenhanced
+```
+- openSUSE:
+```sh
+sudo zypper ar obs://home:trmdi trmdi
+sudo zypper in SierraBreezeEnhanced
+```
+- Arch Linux:
+```
+git clone https://aur.archlinux.org/kwin-decoration-sierra-breeze-enhanced-git.git
+cd kwin-decoration-sierra-breeze-enhanced-git
+makepkg -si
+cd ..
+rm -rf kwin-decoration-sierra-breeze-enhanced-git
+```
+
+- Alpine Linux:
+``` shell
+sudo echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories
+sudo apk update
+sudo apk add sierrabreezeenhanced
+```
 
 ## Install from source
 
@@ -95,21 +124,13 @@ sudo cmake --install build/release
 ```
 
 Open **System Settings → Colors & Themes → Window Decorations**, select
-**SierraBreezeModern** and click **Apply**. If the list was already open,
+**Sierra Breeze Enhanced** and click **Apply**. If the list was already open,
 close and reopen System Settings. If KWin still shows the previous build,
 save your work and sign out and back in.
 
-**Upgrading from a previous fork?** Select another decoration before removing
-the old installation. Use its package manager or original build directory to
-uninstall it. The new settings file is `~/.config/sierrabreezemodernrc`.
-To reuse your settings, close System Settings and copy the previous decoration's
-configuration file to that path before first use. Keep the original as a backup.
-Reselect any custom Sierra or Dark Aurorae button preset under its new
-**Modern** name.
-
 ## Customize the decoration
 
-Click the edit icon on the SierraBreezeModern tile to open its settings.
+Click the edit icon on the Sierra Breeze Enhanced tile to open its settings.
 Choose a **corner radius** above zero to see rounded corners. Rounding the
 top corners of maximized windows is off by default. The bottom-corner checkbox
 appears when KWin supports clipping borderless windows.
@@ -125,7 +146,7 @@ the title bar gradient and opacity. Use **Window-Specific Overrides** to match
 a window title or class with a regular expression. **Only for modal dialogs**
 limits a rule to modal windows.
 
-![SierraBreezeModern settings with an 8 px corner radius](screenshots/Settings.png)
+![Sierra Breeze Enhanced settings with an 8 px corner radius](screenshots/SBE_settings.png)
 
 ## Troubleshooting
 
@@ -133,7 +154,7 @@ limits a rule to modal windows.
   contains `KDecoration3Config.cmake`. Older Plasma 5 packages supply a
   different interface.
 - **The decoration is missing from System Settings.** Check that the install
-  log places `sierrabreezemodern.so` in Qt 6's `org.kde.kdecoration3` plugin
+  log places `sierrabreezeenhanced.so` in Qt 6's `org.kde.kdecoration3` plugin
   directory. The settings module goes in `org.kde.kdecoration3.kcm`.
   Run `qtpaths6 --plugin-dir` to check your distribution's Qt plugin path.
 
@@ -147,7 +168,7 @@ sudo cmake --build build/release --target uninstall
 ```
 
 Keep the build directory until uninstall completes. Your personal settings
-remain in `~/.config/sierrabreezemodernrc`.
+remain in `~/.config/sierrabreezeenhancedrc`.
 
 ## Development
 
@@ -156,7 +177,8 @@ and [test instructions](tests/README.md).
 
 ## License and credits
 
-SierraBreezeModern is an independently maintained fork of work by Salva Ardid, Tsu Jan,
+Sierra Breeze Enhanced started as a fork of Breeze Enhanced. It builds on Breeze,
+Sierra Breeze and Breeze Enhanced, with work by Salva Ardid, Tsu Jan,
 the KDE window decoration authors and the contributors listed in the
 [change log](ChangeLog) and repository history. The combined project is
 distributed under the [GNU GPL v3](LICENSE). Individual source files retain

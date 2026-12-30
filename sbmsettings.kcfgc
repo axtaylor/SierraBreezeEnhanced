@@ -1,6 +1,0 @@
-File=sbmsettingsdata.kcfg
-ClassName=InternalSettings
-NameSpace=SierraBreezeModern
-Singleton=false
-Mutators=true
-GlobalEnums=true

@@ -1,4 +1,4 @@
-# Testing SierraBreezeModern
+# Testing Sierra Breeze Enhanced
 
 Use a separate build directory. The install script recreates `build/`, installs
 system-wide and disables tests. These commands need the normal build dependencies
@@ -56,4 +56,4 @@ Use these checks before publishing a release.
 For compatibility checks, build with the oldest supported KDecoration3 headers
 and a current set. Record the exact versions and any missing APIs. To exercise
 the fallback with modern headers, configure a separate build directory with
-`-DBUILD_TESTING=ON -DSBM_HAVE_BORDER_RADIUS=OFF` and repeat the suite.
+`-DBUILD_TESTING=ON -DBREEZE_HAVE_BORDER_RADIUS=OFF` and repeat the suite.

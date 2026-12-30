@@ -1,6 +1,6 @@
-#include "sbmgeometry.h"
-#include "sbmexceptionlist.h"
-#include "config-sbm.h"
+#include "breezegeometry.h"
+#include "breezeexceptionlist.h"
+#include "config-breeze.h"
 
 #include <KCModule>
 #include <KPluginFactory>
@@ -31,14 +31,14 @@ private Q_SLOTS:
     void projectIdentity()
     {
         const KPluginMetaData panel(QStringLiteral(KCM_PATH));
-        QCOMPARE(panel.name(), QStringLiteral("SierraBreezeModern"));
-        QCOMPARE(panel.pluginId(), QStringLiteral("kcm_sierrabreezemoderndecoration"));
-        SierraBreezeModern::InternalSettings defaults;
-        QCOMPARE(QFileInfo(defaults.config()->name()).fileName(), QStringLiteral("sierrabreezemodernrc"));
+        QCOMPARE(panel.name(), QStringLiteral("Sierra Breeze Enhanced"));
+        QCOMPARE(panel.pluginId(), QStringLiteral("kcm_sierrabreezeenhanceddecoration"));
+        Breeze::InternalSettings defaults;
+        QCOMPARE(QFileInfo(defaults.config()->name()).fileName(), QStringLiteral("sierrabreezeenhancedrc"));
 #ifdef DECORATION_PATH
         const KPluginMetaData decoration(QStringLiteral(DECORATION_PATH));
         QCOMPARE(decoration.name(), panel.name());
-        QCOMPARE(decoration.pluginId(), QStringLiteral("sierrabreezemodern"));
+        QCOMPARE(decoration.pluginId(), QStringLiteral("sierrabreezeenhanced"));
         QCOMPARE(decoration.value(QStringLiteral("X-KDE-ConfigModule")), panel.pluginId());
         QCOMPARE(decoration.rawData().value("org.kde.kdecoration3").toObject().value("defaultTheme").toString(), panel.name());
 #endif
@@ -81,7 +81,7 @@ private Q_SLOTS:
         module->load();
         QVERIFY(top->isChecked() && !module->needsSave());
 
-        QCOMPARE(bottom->isHidden(), !SBM_HAVE_BORDER_RADIUS);
+        QCOMPARE(bottom->isHidden(), !BREEZE_HAVE_BORDER_RADIUS);
         bottom->click();
         radius->setValue(8);
         module->save();
@@ -99,8 +99,8 @@ private Q_SLOTS:
 #ifdef DECORATION_PATH
     void decorationPreview()
     {
-        SierraBreezeModern::InternalSettings settings;
-        settings.setTitleAlignment(SierraBreezeModern::InternalSettings::AlignLeft);
+        Breeze::InternalSettings settings;
+        settings.setTitleAlignment(Breeze::InternalSettings::AlignLeft);
         settings.setCornerRadius(8);
         settings.setRoundedBottomCorners(true);
         QVERIFY(settings.save());
@@ -113,7 +113,7 @@ private Q_SLOTS:
             K.Decoration {
                 width: 600
                 height: 300
-                property K.Bridge factory: K.Bridge { plugin: "sierrabreezemodern" }
+                property K.Bridge factory: K.Bridge { plugin: "sierrabreezeenhanced" }
                 bridge: factory.bridge
                 settings: K.Settings { bridge: factory.bridge; borderSizesIndex: 0 }
             }
@@ -151,7 +151,7 @@ private Q_SLOTS:
         QVERIFY(client->setProperty("width", 90.5));
         QVERIFY(!render().isNull());
         QVERIFY(client->setProperty("width", 480.8));
-#if SBM_HAVE_BORDER_RADIUS
+#if BREEZE_HAVE_BORDER_RADIUS
         QVERIFY(decoration->borderRadius().bottomLeft() > 0);
         QVERIFY(client->setProperty("bordersLeftEdge", true));
         QCOMPARE(decoration->borderRadius().bottomLeft(), 0.);
@@ -206,7 +206,7 @@ private Q_SLOTS:
         QVERIFY(QMetaObject::invokeMethod(decorationSettings, "reconfigured"));
         QCoreApplication::processEvents();
         QCOMPARE(layout(), original);
-#if SBM_HAVE_BORDER_RADIUS
+#if BREEZE_HAVE_BORDER_RADIUS
         QCOMPARE(decoration->borderRadius().bottomRight(), 0.);
 #endif
 
@@ -226,7 +226,7 @@ private Q_SLOTS:
         QCOMPARE(decoration->shadow(), shared);
 
         settings.setSpecificShadowsInactiveWindows(true);
-        settings.setShadowSizeInactiveWindows(SierraBreezeModern::InternalSettings::ShadowSmallInactiveWindows);
+        settings.setShadowSizeInactiveWindows(Breeze::InternalSettings::ShadowSmallInactiveWindows);
         QVERIFY(reload());
         const auto inactive = decoration->shadow();
         QVERIFY(inactive && inactive != shared);
@@ -245,7 +245,7 @@ private Q_SLOTS:
         settings.setCornerRadius(12);
         QVERIFY(reload());
         QVERIFY(decoration->shadow() != weaker);
-        settings.setShadowSize(SierraBreezeModern::InternalSettings::ShadowNone);
+        settings.setShadowSize(Breeze::InternalSettings::ShadowNone);
         QVERIFY(reload());
         QVERIFY(!decoration->shadow());
     }
@@ -254,9 +254,9 @@ private Q_SLOTS:
     void topCornerGeometry()
     {
         const QRectF rect(2.5, 1, 100.5, 32);
-        QVERIFY(SierraBreezeModern::CornerRadii().path({}).isEmpty());
+        QVERIFY(Breeze::CornerRadii().path({}).isEmpty());
         for (qreal radius : {0., 8., 100.}) {
-            const auto path = SierraBreezeModern::CornerRadii{radius, radius, 0, 0}.path(rect);
+            const auto path = Breeze::CornerRadii{radius, radius, 0, 0}.path(rect);
             QCOMPARE(path.boundingRect(), rect);
             for (qreal x : {rect.left() + 0.5, rect.right() - 0.5}) {
                 QCOMPARE(path.contains(QPointF(x, rect.top() + 0.5)), radius == 0);
@@ -268,24 +268,24 @@ private Q_SLOTS:
     void frameGeometry()
     {
         const QRectF frame(0, 0, 800.8, 400);
-        QCOMPARE(SierraBreezeModern::titleBarRect(frame, 32).right(), frame.right());
-        const auto square = SierraBreezeModern::windowCorners(10, {}, false, false, false);
+        QCOMPARE(Breeze::titleBarRect(frame, 32).right(), frame.right());
+        const auto square = Breeze::windowCorners(10, {}, false, false, false);
         QVERIFY(square.path(frame).contains(QPointF(0.5, 399.5)));
         QVERIFY(square.path(frame).contains(QPointF(800.3, 399.5)));
 
-        const auto tiled = SierraBreezeModern::windowCorners(10, Qt::LeftEdge, false, false, true);
+        const auto tiled = Breeze::windowCorners(10, Qt::LeftEdge, false, false, true);
         const auto path = tiled.path(frame);
         QVERIFY(path.contains(QPointF(0.5, 0.5)));
         QVERIFY(path.contains(QPointF(0.5, 399.5)));
         QVERIFY(!path.contains(QPointF(800.3, 399.5)));
         QCOMPARE(tiled.bottomLeft, 0.);
         QCOMPARE(tiled.bottomRight, 10.);
-        QCOMPARE(SierraBreezeModern::windowCorners(10, Qt::BottomEdge, false, false, true).bottomRight, 0.);
-        QCOMPARE(SierraBreezeModern::windowCorners(10, Qt::RightEdge, false, false, true).bottomRight, 0.);
+        QCOMPARE(Breeze::windowCorners(10, Qt::BottomEdge, false, false, true).bottomRight, 0.);
+        QCOMPARE(Breeze::windowCorners(10, Qt::RightEdge, false, false, true).bottomRight, 0.);
 
         const Qt::Edges all = Qt::LeftEdge | Qt::RightEdge | Qt::TopEdge | Qt::BottomEdge;
-        QCOMPARE(SierraBreezeModern::windowCorners(10, all, true, false, true).topLeft, 0.);
-        const auto maximized = SierraBreezeModern::windowCorners(10, all, true, true, true);
+        QCOMPARE(Breeze::windowCorners(10, all, true, false, true).topLeft, 0.);
+        const auto maximized = Breeze::windowCorners(10, all, true, true, true);
         QCOMPARE(maximized.topLeft, 10.);
         QCOMPARE(maximized.topRight, 10.);
         QCOMPARE(maximized.bottomLeft, 0.);
@@ -296,8 +296,8 @@ private Q_SLOTS:
     {
         QFont font(QStringLiteral("SF Pro Text"), 10);
         font.setHintingPreference(QFont::PreferFullHinting);
-        QCOMPARE(SierraBreezeModern::titleFont(font, false), font);
-        const auto adjusted = SierraBreezeModern::titleFont(font, true);
+        QCOMPARE(Breeze::titleFont(font, false), font);
+        const auto adjusted = Breeze::titleFont(font, true);
         QCOMPARE(adjusted.hintingPreference(), QFont::PreferVerticalHinting);
         QCOMPARE(adjusted.kerning(), font.kerning());
         QCOMPARE(adjusted.letterSpacing(), font.letterSpacing());
@@ -320,54 +320,54 @@ private Q_SLOTS:
     {
         const QRectF area(20, 4, 760.8, 32);
         const QRectF right(700.5, 4, 60, 32);
-        const auto leftAligned = SierraBreezeModern::captionBounds(area, {}, right, 6, 2);
+        const auto leftAligned = Breeze::captionBounds(area, {}, right, 6, 2);
         QCOMPARE(leftAligned.left(), 28.);
         QCOMPARE(leftAligned.right(), 694.5);
         const QRectF left(24.5, 4, 33, 32);
-        QCOMPARE(SierraBreezeModern::captionBounds(area, left, {}, 6, 2).left(), 63.5);
-        QVERIFY(SierraBreezeModern::captionBounds(QRectF(0, 0, 55, 30), left, {}, 6, 2).isEmpty());
+        QCOMPARE(Breeze::captionBounds(area, left, {}, 6, 2).left(), 63.5);
+        QVERIFY(Breeze::captionBounds(QRectF(0, 0, 55, 30), left, {}, 6, 2).isEmpty());
     }
 
     void topCornerCost()
     {
         QPainterPath path;
         QBENCHMARK {
-            path = SierraBreezeModern::CornerRadii{8, 8, 0, 0}.path(QRectF(0, 0, 1920, 36));
+            path = Breeze::CornerRadii{8, 8, 0, 0}.path(QRectF(0, 0, 1920, 36));
         }
         QVERIFY(!path.isEmpty());
     }
 
     void dialogOnlyRule()
     {
-        SierraBreezeModern::InternalSettings rule;
+        Breeze::InternalSettings rule;
         rule.setEnabled(true);
         rule.setExceptionPattern(QStringLiteral("^Example$"));
         rule.setIsDialog(true);
         const QString name = QStringLiteral("Example");
-        QVERIFY(!SierraBreezeModern::ExceptionList::matches(rule, name, false));
-        QVERIFY(SierraBreezeModern::ExceptionList::matches(rule, name, true));
-        QVERIFY(!SierraBreezeModern::ExceptionList::matches(rule, QStringLiteral("Other"), true));
+        QVERIFY(!Breeze::ExceptionList::matches(rule, name, false));
+        QVERIFY(Breeze::ExceptionList::matches(rule, name, true));
+        QVERIFY(!Breeze::ExceptionList::matches(rule, QStringLiteral("Other"), true));
         rule.setIsDialog(false);
-        QVERIFY(SierraBreezeModern::ExceptionList::matches(rule, name, false));
+        QVERIFY(Breeze::ExceptionList::matches(rule, name, false));
         rule.setExceptionPattern(QStringLiteral("["));
-        QVERIFY(!SierraBreezeModern::ExceptionList::matches(rule, name, true));
+        QVERIFY(!Breeze::ExceptionList::matches(rule, name, true));
         rule.setExceptionPattern(QString());
-        QVERIFY(!SierraBreezeModern::ExceptionList::matches(rule, name, true));
+        QVERIFY(!Breeze::ExceptionList::matches(rule, name, true));
         rule.setExceptionPattern(name);
         rule.setEnabled(false);
-        QVERIFY(!SierraBreezeModern::ExceptionList::matches(rule, name, true));
+        QVERIFY(!Breeze::ExceptionList::matches(rule, name, true));
     }
 
     void exceptionRoundTrip()
     {
         auto config = KSharedConfig::openConfig(QStringLiteral("exceptiontestrc"));
-        auto rule = SierraBreezeModern::InternalSettingsPtr::create();
+        auto rule = Breeze::InternalSettingsPtr::create();
         rule->setExceptionPattern(QStringLiteral("Example"));
         rule->setIsDialog(true);
         rule->setSystemForegroundColor(true);
-        SierraBreezeModern::ExceptionList({rule}).writeConfig(config);
+        Breeze::ExceptionList({rule}).writeConfig(config);
 
-        SierraBreezeModern::ExceptionList restored;
+        Breeze::ExceptionList restored;
         restored.readConfig(config);
         QCOMPARE(restored.get().size(), 1);
         QCOMPARE(restored.get().first()->exceptionPattern(), rule->exceptionPattern());
@@ -377,18 +377,18 @@ private Q_SLOTS:
         QCOMPARE(config->groupList().size(), 1);
         const auto group = config->groupList().first();
         config->group(group).deleteEntry("SystemForegroundColor");
-        SierraBreezeModern::InternalSettings global;
+        Breeze::InternalSettings global;
         global.setSystemForegroundColor(true);
         QVERIFY(global.save());
         restored.readConfig(config);
         QVERIFY(restored.get().first()->systemForegroundColor());
 
         rule->setSystemForegroundColor(false);
-        SierraBreezeModern::ExceptionList({rule}).writeConfig(config);
+        Breeze::ExceptionList({rule}).writeConfig(config);
         restored.readConfig(config);
         QVERIFY(!restored.get().first()->systemForegroundColor());
 
-        SierraBreezeModern::ExceptionList().writeConfig(config);
+        Breeze::ExceptionList().writeConfig(config);
         restored.readConfig(config);
         QVERIFY(restored.get().isEmpty());
     }
