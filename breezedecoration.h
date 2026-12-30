@@ -119,7 +119,9 @@ namespace Breeze
         void setButtonHovered(bool value);
 
         protected:
+        void hoverEnterEvent(QHoverEvent *event) override;
         void hoverMoveEvent(QHoverEvent *event) override;
+        void hoverLeaveEvent(QHoverEvent *event) override;
         //@}
 
 
@@ -143,6 +145,7 @@ namespace Breeze
         QPair<QRectF, Qt::Alignment> captionRect(const QFontMetricsF &metrics) const;
 
         void createButtons();
+        void updateButtonHovered(const QHoverEvent *event);
         void paintTitleBar(QPainter *painter, const QRectF &repaintRegion);
 
         //*@name border size

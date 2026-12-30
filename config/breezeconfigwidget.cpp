@@ -66,13 +66,13 @@ namespace Breeze
         addButtonStyles( i18n( "System" ), {
             { i18n( "Plasma" ), InternalSettings::plasma },
             { i18n( "Gnome" ), InternalSettings::gnome } } );
+        addButtonStyles( i18n( "macOS Golden Gate" ), {
+            { i18n( "macOS Golden Gate" ), InternalSettings::macGoldenGate },
+            { i18n( "macOS Golden Gate Active" ), InternalSettings::macGoldenGateActive } } );
         addButtonStyles( i18n( "macOS Tahoe" ), {
             { i18n( "macOS Tahoe" ), InternalSettings::macSierra },
             { i18n( "macOS Tahoe Active" ), InternalSettings::macTahoeActive },
             { i18n( "macOS Tahoe Dark Aurorae" ), InternalSettings::macDarkAurorae } } );
-        addButtonStyles( i18n( "macOS Golden Gate" ), {
-            { i18n( "macOS Golden Gate" ), InternalSettings::macGoldenGate },
-            { i18n( "macOS Golden Gate Active" ), InternalSettings::macGoldenGateActive } } );
         addButtonStyles( i18n( "Sierra Breeze" ), {
             { i18n( "SBE Sierra" ), InternalSettings::sbeSierra },
             { i18n( "SBE Sierra Active" ), InternalSettings::sbeSierraActive },

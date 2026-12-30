@@ -356,15 +356,34 @@ namespace Breeze
     }
 
     //________________________________________________________________
-    void Decoration::hoverMoveEvent(QHoverEvent *event)
+    void Decoration::updateButtonHovered(const QHoverEvent *event)
     {
         if (objectName() != "applet-window-buttons")
         {
             const bool groupContains = m_leftButtons->geometry().contains(event->position()) || m_rightButtons->geometry().contains(event->position());
-            setButtonHovered(groupContains);
+            setButtonHovered(groupContains && event->type() != QEvent::HoverLeave);
         }
+    }
 
+    //________________________________________________________________
+    void Decoration::hoverEnterEvent(QHoverEvent *event)
+    {
+        updateButtonHovered(event);
+        KDecoration3::Decoration::hoverEnterEvent(event);
+    }
+
+    //________________________________________________________________
+    void Decoration::hoverMoveEvent(QHoverEvent *event)
+    {
+        updateButtonHovered(event);
         KDecoration3::Decoration::hoverMoveEvent(event);
+    }
+
+    //________________________________________________________________
+    void Decoration::hoverLeaveEvent(QHoverEvent *event)
+    {
+        updateButtonHovered(event);
+        KDecoration3::Decoration::hoverLeaveEvent(event);
     }
 
     //________________________________________________________________
@@ -381,8 +400,13 @@ namespace Breeze
         connect(m_animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value)
                 { setOpacity(value.toReal()); });
 
-        reconfigure();
         auto s = settings();
+
+        // full reconfiguration. Connect before reconfigure() creates the buttons, which read the new settings on the same signal
+        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, SettingsProvider::self(), &SettingsProvider::reconfigure, Qt::UniqueConnection);
+        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::reconfigure);
+        reconfigure();
+
         connect(s.get(), &KDecoration3::DecorationSettings::borderSizeChanged, this, &Decoration::recalculateBorders);
 
         // a change in font might cause the borders to change
@@ -394,9 +418,6 @@ namespace Breeze
         connect(s.get(), &KDecoration3::DecorationSettings::decorationButtonsLeftChanged, this, &Decoration::updateButtonsGeometryDelayed);
         connect(s.get(), &KDecoration3::DecorationSettings::decorationButtonsRightChanged, this, &Decoration::updateButtonsGeometryDelayed);
 
-        // full reconfiguration
-        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, SettingsProvider::self(), &SettingsProvider::reconfigure, Qt::UniqueConnection);
-        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::reconfigure);
         connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::updateButtonsGeometryDelayed);
 
         connect(c, &KDecoration3::DecoratedWindow::sizeChanged, this, &Decoration::updateWindowShape);

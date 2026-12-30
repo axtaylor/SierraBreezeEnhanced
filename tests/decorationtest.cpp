@@ -18,10 +18,12 @@
 #include <KDecoration3/Decoration>
 #include <KDecoration3/DecorationButtonGroup>
 #include <KDecoration3/DecorationSettings>
+#include <QHoverEvent>
 #include <QPainter>
 #include <QPluginLoader>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QVariantAnimation>
 #endif
 
 class DecorationTest : public QObject
@@ -123,7 +125,7 @@ private Q_SLOTS:
         // The arrow keys skip category headers.
         list->setCurrentIndex(list->findData(Breeze::InternalSettings::gnome));
         QTest::keyClick(list, Qt::Key_Down);
-        QCOMPARE(list->currentData(), QVariant(int(Breeze::InternalSettings::macSierra)));
+        QCOMPARE(list->currentData(), QVariant(int(Breeze::InternalSettings::macGoldenGate)));
         module->defaults();
         QCOMPARE(list->currentData(), QVariant(int(Breeze::InternalSettings::macGoldenGateActive)));
         module->save();
@@ -195,6 +197,7 @@ private Q_SLOTS:
         QCOMPARE(decoration->titleBar().width(), decoration->size().width());
         QVERIFY(render().pixelColor(0, 0).alpha() > 0);
         settings.setRoundedTopCornersWhenMaximized(true);
+        settings.setAnimationsDuration(400);
         QVERIFY(settings.save());
         auto previewSettings = preview->property("settings").value<QObject *>();
         QVERIFY(previewSettings);
@@ -202,6 +205,11 @@ private Q_SLOTS:
         QVERIFY(decorationSettings);
         QVERIFY(QMetaObject::invokeMethod(decorationSettings, "reconfigured"));
         QCOMPARE(render().pixelColor(0, 0).alpha(), 0);
+        // The buttons must pick up new settings on the same reload as the decoration.
+        const auto animations = decoration->findChildren<QVariantAnimation *>();
+        QVERIFY(animations.size() > 1);
+        for (auto animation : animations)
+            QCOMPARE(animation->duration(), 400);
 
         using Group = KDecoration3::DecorationButtonGroup;
         using Type = KDecoration3::DecorationButtonType;
@@ -304,6 +312,27 @@ private Q_SLOTS:
             settings.setButtonStyle(Breeze::InternalSettings::macGoldenGate);
             QVERIFY(reload());
             QCOMPARE(render() == goldenGate, active);
+        }
+
+        // Unison hovering lights every button as soon as the pointer lands on one, and none once it leaves.
+        settings.setAnimationsEnabled(false);
+        settings.setUnisonHovering(true);
+        QVERIFY(reload());
+        const auto hover = [decoration](QEvent::Type type, const QPointF &position) {
+            QHoverEvent event(type, position, position, QPointF(-1, -1));
+            QCoreApplication::sendEvent(decoration, &event);
+        };
+        const QPointF close = decoration->findChildren<Group *>().last()->buttons().last()->geometry().center();
+        for (bool active : {true, false}) {
+            QVERIFY(setActive(active));
+            const auto idle = render();
+            hover(QEvent::HoverEnter, close);
+            const auto entered = render();
+            QVERIFY(entered != idle);
+            hover(QEvent::HoverMove, close);
+            QCOMPARE(entered, render());
+            hover(QEvent::HoverLeave, QPointF(-1, -1));
+            QCOMPARE(render(), idle);
         }
 
         // KWin applies new borders some time after a reload. The layout must match once it does.

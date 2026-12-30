@@ -1,7 +1,12 @@
 Unreleased
 ----------
 
+* Fixed uneven spacing after the first left button on maximized windows. (#119)
+* Fixed misplaced buttons after a settings change or reload until the window was moved. (#147)
+* Fixed corner radius rounding all title bar corners when window borders are enabled. (#153)
 * Added an option for rounded bottom corners with no window border. (#156)
+* Fixed title bar and body length misalignment at certain resolutions. (#157)
+
 * Added an option for rounded top corners when maximized.
 * Added an option for fractional letter spacing in window titles.
 * Added an option for macOS button order on the left, independent of Plasma's layout.
@@ -12,10 +17,7 @@ Unreleased
 * Renamed the macOS button styles to macOS Tahoe and added macOS Tahoe Active, which keeps its colors on unfocused windows.
 * Added the macOS Golden Gate and macOS Golden Gate Active button styles, with the glass look of macOS 27.
 
-* Fixed misplaced buttons after a settings change or reload until the window was moved.
-* Fixed uneven spacing after the first left button on maximized windows.
-* Fixed corner radius rounding all title bar corners when window borders are enabled. (#153)
-* Fixed title bar and body length misalignment at certain resolutions. (#157)
+* Fixed unison hovering leaving the buttons lit after the pointer left, and lighting only one button when the pointer landed on it.
 * Fixed gap between title bar and window body on maximized windows at certain resolutions.
 
 * Stopped redrawing shadows on every focus change.
