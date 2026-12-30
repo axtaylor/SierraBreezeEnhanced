@@ -12,6 +12,7 @@ Unreleased
 * Renamed the macOS button styles to macOS Tahoe and added macOS Tahoe Active, which keeps its colors on unfocused windows.
 * Added the macOS Golden Gate and macOS Golden Gate Active button styles, with the glass look of macOS 27.
 
+* Fixed misplaced buttons after a settings change or reload until the window was moved.
 * Fixed uneven spacing after the first left button on maximized windows.
 * Fixed corner radius rounding all title bar corners when window borders are enabled. (#153)
 * Fixed title bar and body length misalignment at certain resolutions. (#157)

@@ -305,6 +305,24 @@ private Q_SLOTS:
             QVERIFY(reload());
             QCOMPARE(render() == goldenGate, active);
         }
+
+        // KWin applies new borders some time after a reload. The layout must match once it does.
+        QVERIFY(client->setProperty("maximizedHorizontally", false));
+        QVERIFY(client->setProperty("maximizedVertically", false));
+        QVERIFY(disconnect(decoration, &KDecoration3::Decoration::nextStateChanged, nullptr, nullptr));
+        const auto oldTop = decoration->borderTop();
+        settings.setButtonSize(Breeze::InternalSettings::ButtonVeryLarge);
+        QVERIFY(reload());
+        QCoreApplication::processEvents();
+        QCOMPARE(decoration->borderTop(), oldTop);
+        decoration->apply(decoration->nextState());
+        QVERIFY(decoration->borderTop() > oldTop);
+        const auto applied = render();
+        const auto appliedTitleBar = decoration->titleBar();
+        QVERIFY(reload());
+        QCoreApplication::processEvents();
+        QCOMPARE(appliedTitleBar, decoration->titleBar());
+        QCOMPARE(applied, render());
     }
 #endif
 

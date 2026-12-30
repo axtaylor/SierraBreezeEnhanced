@@ -24,7 +24,8 @@ and a disabled session bus. The test run should have zero failures.
   module. It checks painted pixels for left alignment and fractional width,
   edge-specific radii, maximization and a settings reload. It also switches the
   macOS button layout on and off and checks that shadows are only redrawn when
-  their settings change. Install the KWin decoration preview module to run it.
+  their settings change. It also delays new borders, as KWin does, and checks
+  that the layout follows them. Install the KWin decoration preview module to run it.
   Check the verbose output for skips when validating a release.
 - `topCornerGeometry`, `frameGeometry` and `captionGeometry` check corner
   clipping, screen edges, fractional dimensions, button clearance and narrow

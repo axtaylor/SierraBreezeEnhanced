@@ -421,6 +421,11 @@ namespace Breeze
         connect(c, &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &Decoration::updateButtonsGeometry);
         connect(c, &KDecoration3::DecoratedWindow::shadedChanged, this, &Decoration::updateButtonsGeometry);
 
+        // KWin applies setBorders() later, so lay out again once borderTop() and rect() have the new values.
+        connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateTitleBar);
+        connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateWindowShape);
+        connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateButtonsGeometry);
+
         createShadow();
 
         return true;
