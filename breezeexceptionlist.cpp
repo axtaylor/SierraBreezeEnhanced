@@ -26,11 +26,21 @@
 
 #include "breezeexceptionlist.h"
 
+#include <QRegularExpression>
 
 namespace Breeze
 {
 
     //______________________________________________________________
+    bool ExceptionList::matches(const InternalSettings &rule, const QString &value, bool modal)
+    {
+        if (!rule.enabled() || rule.exceptionPattern().isEmpty() || (rule.isDialog() && !modal))
+            return false;
+
+        const QRegularExpression pattern(rule.exceptionPattern());
+        return pattern.isValid() && pattern.match(value).hasMatch();
+    }
+
     void ExceptionList::readConfig( KSharedConfig::Ptr config )
     {
 
@@ -65,6 +75,9 @@ namespace Breeze
             configuration->setDrawBackgroundGradient( exception.drawBackgroundGradient() );
             configuration->setGradientOverride( exception.gradientOverride() );
             configuration->setMatchColorForTitleBar( exception.matchColorForTitleBar() );
+            // Older rules inherit the global foreground preference.
+            if (config->group(groupName).hasKey("SystemForegroundColor"))
+                configuration->setSystemForegroundColor(exception.systemForegroundColor());
             configuration->setIsDialog( exception.isDialog() );
 
             // append to exceptions
@@ -104,7 +117,7 @@ namespace Breeze
     {
 
         // list of items to be written
-        QStringList keys = { "Enabled", "ExceptionPattern", "ExceptionType", "HideTitleBar", "DrawTitleBarSeparator", "IsDialog", "OpaqueTitleBar", "OpacityOverride", "Mask", "BorderSize", "MatchColorForTitleBar", "DrawBackgroundGradient", "GradientOverride"};
+        QStringList keys = { "Enabled", "ExceptionPattern", "ExceptionType", "HideTitleBar", "DrawTitleBarSeparator", "IsDialog", "OpaqueTitleBar", "OpacityOverride", "Mask", "BorderSize", "MatchColorForTitleBar", "SystemForegroundColor", "DrawBackgroundGradient", "GradientOverride"};
 
         // write all items
         foreach( auto key, keys )

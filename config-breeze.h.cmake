@@ -24,5 +24,6 @@
 
 /* Define to 1 if XCB libraries are found */
 #cmakedefine01 BREEZE_HAVE_X11
+#cmakedefine01 BREEZE_HAVE_BORDER_RADIUS
 
 #endif

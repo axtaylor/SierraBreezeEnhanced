@@ -1,8 +1,8 @@
-project(sierrabreezeenhanced)
-set(PROJECT_VERSION "2.1.1")
-set(PROJECT_VERSION_MAJOR 0)
+cmake_minimum_required(VERSION 3.16)
 
-cmake_minimum_required(VERSION 3.5.0 FATAL_ERROR)
+project(sierrabreezeenhanced)
+set(PROJECT_VERSION "3.0.0")
+set(PROJECT_VERSION_MAJOR 0)
 
 include(WriteBasicConfigVersionFile)
 include(FeatureSummary)
@@ -24,6 +24,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(ECMInstallIcons)
 include(KDEInstallDirs6)
+option(BUILD_TESTING "Build the decoration tests" OFF)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(GenerateExportHeader)
@@ -31,6 +32,18 @@ include(KDEClangFormat)
 # include(GtkUpdateIconCache)
 
 find_package(KDecoration3 REQUIRED)
+
+# Older KDecoration3 releases cannot ask KWin to clip client corners.
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_LIBRARIES KDecoration3::KDecoration)
+check_cxx_source_compiles("
+  #include <KDecoration3/Decoration>
+  struct Probe : KDecoration3::Decoration {
+      using KDecoration3::Decoration::setBorderRadius;
+  };
+  int main() { return 0; }
+" BREEZE_HAVE_BORDER_RADIUS)
+unset(CMAKE_REQUIRED_LIBRARIES)
 
 if(NOT WIN32 AND NOT APPLE)
   find_package(KF6KCMUtils ${KF6_MIN_VERSION})
@@ -43,15 +56,13 @@ if(NOT WIN32 AND NOT APPLE)
   )
 endif()
 
-# old stuff
 add_definitions(-DTRANSLATION_DOMAIN="breeze_kwin_deco")
 
 find_package(
-  KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS IconThemes CoreAddons GuiAddons
+  KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS Config IconThemes CoreAddons GuiAddons
                                              ConfigWidgets WindowSystem I18n)
 find_package(Qt${QT_MAJOR_VERSION} ${QT_MIN_VERSION} CONFIG REQUIRED
              COMPONENTS Widgets DBus)
-find_package(Qt6 REQUIRED COMPONENTS Core5Compat GuiPrivate)
 
 # XCB
 find_package(XCB COMPONENTS XCB)
@@ -79,7 +90,7 @@ configure_file(config-breeze.h.cmake
 # ################ includes #################
 add_subdirectory(libbreezecommon)
 
-# ################ newt target #################
+# ################ decoration target #################
 # plugin classes
 set(sierrabreezeenhanced_SRCS
     breezebutton.cpp breezedecoration.cpp breezeexceptionlist.cpp
@@ -87,52 +98,34 @@ set(sierrabreezeenhanced_SRCS
 
 kconfig_add_kcfg_files(sierrabreezeenhanced_SRCS breezesettings.kcfgc)
 
-# config classes they are kept separately because they might move in a separate
-# library in the future
-set(sierrabreezeenhanced_config_SRCS
-    config/breezeconfigwidget.cpp config/breezedetectwidget.cpp
-    config/breezeexceptiondialog.cpp config/breezeexceptionlistwidget.cpp
-    config/breezeexceptionmodel.cpp config/breezeitemmodel.cpp)
-
-set(sierrabreezeenhanced_config_PART_FORMS
-    config/ui/breezeconfigurationui.ui
-    config/ui/breezeexceptiondialog.ui config/ui/breezeexceptionlistwidget.ui)
-
-ki18n_wrap_ui(sierrabreezeenhanced_config_PART_FORMS_HEADERS
-              ${sierrabreezeenhanced_config_PART_FORMS})
-
-# build library
-add_library(
-  sierrabreezeenhanced MODULE
-  ${sierrabreezeenhanced_SRCS} ${sierrabreezeenhanced_config_SRCS}
-  ${sierrabreezeenhanced_config_PART_FORMS_HEADERS})
+# The settings UI is provided by the separate module in config/.
+add_library(sierrabreezeenhanced MODULE ${sierrabreezeenhanced_SRCS})
 
 target_link_libraries(
   sierrabreezeenhanced
-  PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Core5Compat
-  PRIVATE sierrabreezeenhancedcommon6
+  PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets
+          sierrabreezeenhancedcommon6
           KDecoration3::KDecoration
           KF6::IconThemes
           KF6::ConfigCore
           KF6::CoreAddons
-          KF6::ConfigWidgets
           KF6::GuiAddons
-          KF6::I18n
-          KF6::KCMUtils
-          KF6::WindowSystem)
+          KF6::ConfigGui)
 
 if(BREEZE_HAVE_X11)
-  target_link_libraries(sierrabreezeenhanced PUBLIC Qt6::GuiPrivate XCB::XCB)
+  if(NOT TARGET Qt6::GuiPrivate)
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+  endif()
+  target_link_libraries(sierrabreezeenhanced PRIVATE Qt6::GuiPrivate XCB::XCB)
 endif()
 
 install(TARGETS sierrabreezeenhanced
         DESTINATION ${KDE_INSTALL_PLUGINDIR}/${KDECORATION_PLUGIN_DIR})
-# install(FILES config/sierrabreezeenhancedconfig.desktop DESTINATION
-# ${SERVICES_INSTALL_DIR})
 kcmutils_generate_desktop_file(sierrabreezeenhanced)
 
-# install(TARGETS breezedecoration DESTINATION
-# ${PLUGIN_INSTALL_DIR}/org.kde.kdecoration2) install(FILES
-# config/breezedecorationconfig.desktop DESTINATION  ${SERVICES_INSTALL_DIR})
 
 add_subdirectory(config)
+
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()

@@ -50,6 +50,8 @@ namespace Breeze
         const InternalSettingsList& get( void ) const
         { return _exceptions; }
 
+        static bool matches(const InternalSettings &rule, const QString &value, bool modal);
+
         //! read from KConfig
         void readConfig( KSharedConfig::Ptr );
 

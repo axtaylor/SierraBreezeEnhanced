@@ -22,9 +22,6 @@
 
 #include "breezeexceptionlist.h"
 
-#include <QRegularExpression>
-#include <QTextStream>
-
 namespace Breeze
 {
 
@@ -70,56 +67,17 @@ namespace Breeze
     InternalSettingsPtr SettingsProvider::internalSettings( Decoration *decoration ) const
     {
 
-        QString windowTitle;
-        QString windowClass;
+        if (m_exceptions.isEmpty())
+            return m_defaultSettings;
 
-        // get the client
         const auto client = decoration->window();
-
-        foreach( auto internalSettings, m_exceptions )
+        const auto title = client->caption();
+        const auto className = client->windowClass();
+        for (const auto &rule : m_exceptions)
         {
-
-            // discard disabled exceptions
-            if( !internalSettings->enabled() ) continue;
-
-            // discard exceptions with empty exception pattern
-            if( internalSettings->exceptionPattern().isEmpty() ) continue;
-
-            // if (internalSettings->isDialog())
-            // {
-            //   KWindowInfo info(client->windowId(), NET::WMWindowType);
-            //   if (info.valid() && info.windowType(NET::NormalMask | NET::DialogMask) != NET::Dialog) {
-            //     continue;
-            //   }
-            // }
-
-            /*
-            decide which value is to be compared
-            to the regular expression, based on exception type
-            */
-            QString value;
-            switch( internalSettings->exceptionType() )
-            {
-                case InternalSettings::ExceptionWindowTitle:
-                {
-                    value = windowTitle.isEmpty() ? (windowTitle = client->caption()):windowTitle;
-                    break;
-                }
-
-                default:
-                case InternalSettings::ExceptionWindowClassName:
-                {
-                    value = windowClass.isEmpty() ? (windowClass = client->windowClass()) : windowClass;
-                    break;
-                }
-
-            }
-
-            // check matching
-            QRegularExpression rx( internalSettings->exceptionPattern() );
-            if( rx.match( value ).hasMatch() )
-            { return internalSettings; }
-
+            const auto &value = rule->exceptionType() == InternalSettings::ExceptionWindowTitle ? title : className;
+            if (ExceptionList::matches(*rule, value, client->isModal()))
+                return rule;
         }
 
         return m_defaultSettings;

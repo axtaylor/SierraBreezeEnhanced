@@ -329,7 +329,7 @@
       <item row="9" column="0">
        <widget class="QCheckBox" name="isDialog">
         <property name="text">
-         <string>Only for dialogs</string>
+         <string>Only for modal dialogs</string>
         </property>
        </widget>
       </item>

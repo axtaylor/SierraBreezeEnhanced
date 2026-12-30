@@ -2,7 +2,6 @@
     "KPlugin": {
         "Description": "Window decoration based on SierraBreeze and BreezeEnhanced styles for the Plasma Desktop",
         "EnabledByDefault": true,
-        "Id": "org.kde.sierrabreezeenhanced",
         "Name": "Sierra Breeze Enhanced",
         "ServiceTypes": [
             "org.kde.kdecoration3"

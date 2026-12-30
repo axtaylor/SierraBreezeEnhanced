@@ -23,9 +23,9 @@
 #include "breezedecoration.h"
 
 #include "breeze.h"
+#include "breezegeometry.h"
 #include "breezesettingsprovider.h"
 #include "config-breeze.h"
-#include "config/breezeconfigwidget.h"
 
 #include "breezebutton.h"
 #include "breezesizegrip.h"
@@ -37,9 +37,7 @@
 #include <KDecoration3/DecorationSettings>
 #include <KDecoration3/DecorationShadow>
 
-#include <KConfigGroup>
 #include <KColorUtils>
-#include <KSharedConfig>
 #include <KPluginFactory>
 
 #include <QPainter>
@@ -57,7 +55,6 @@ K_PLUGIN_FACTORY_WITH_JSON(
     "sierrabreezeenhanced.json",
     registerPlugin<Breeze::Decoration>();
     registerPlugin<Breeze::Button>();
-    // registerPlugin<Breeze::ConfigWidget>();
 )
 
 namespace
@@ -119,6 +116,7 @@ namespace
             ShadowParams(QPoint(0, 0), 64, 0.7),
             ShadowParams(QPoint(0, -8), 32, 0.1))};
 
+    // The active and inactive size settings list the same sizes in the same order.
     inline CompositeShadowParams lookupShadowParams(int size)
     {
         switch (size)
@@ -138,26 +136,6 @@ namespace
             return s_shadowParams[3];
         }
     }
-
-    inline CompositeShadowParams lookupShadowParamsInactiveWindows(int size)
-    {
-        switch (size)
-        {
-        case Breeze::InternalSettings::ShadowNoneInactiveWindows:
-            return s_shadowParams[0];
-        case Breeze::InternalSettings::ShadowSmallInactiveWindows:
-            return s_shadowParams[1];
-        case Breeze::InternalSettings::ShadowMediumInactiveWindows:
-            return s_shadowParams[2];
-        case Breeze::InternalSettings::ShadowLargeInactiveWindows:
-            return s_shadowParams[3];
-        case Breeze::InternalSettings::ShadowVeryLargeInactiveWindows:
-            return s_shadowParams[4];
-        default:
-            // Fallback to the Large size.
-            return s_shadowParams[3];
-        }
-    }
 }
 
 namespace Breeze
@@ -168,14 +146,27 @@ namespace Breeze
 
     //________________________________________________________________
     static int g_sDecoCount = 0;
-    static int g_shadowSizeEnum = InternalSettings::ShadowLarge;
-    static int g_shadowStrength = 255;
-    static QColor g_shadowColor = Qt::black;
-    static std::shared_ptr<KDecoration3::DecorationShadow> g_sShadow;
-    static bool g_specificShadowsInactiveWindows = false;
-    static int g_shadowSizeEnumInactiveWindows = InternalSettings::ShadowLarge;
-    static int g_shadowStrengthInactiveWindows = 255;
-    static QColor g_shadowColorInactiveWindows = Qt::black;
+
+    //* everything a rendered shadow depends on
+    struct ShadowStyle
+    {
+        int size = InternalSettings::ShadowNone;
+        int strength = 0;
+        QColor color;
+        int cornerRadius = 0;
+        int spacing = 0;
+
+        bool operator==(const ShadowStyle &) const = default;
+    };
+
+    struct CachedShadow
+    {
+        ShadowStyle style;
+        std::shared_ptr<KDecoration3::DecorationShadow> shadow;
+    };
+
+    // Shared by all windows. The second entry is for inactive windows with their own shadow.
+    static CachedShadow g_shadows[2];
 
     //________________________________________________________________
     Decoration::Decoration(QObject *parent, const QVariantList &args)
@@ -191,7 +182,8 @@ namespace Breeze
         if (g_sDecoCount == 0)
         {
             // last deco destroyed, clean up shadow
-            g_sShadow.reset();
+            for (auto &cached : g_shadows)
+                cached = {};
         }
 
         deleteSizeGrip();
@@ -364,15 +356,34 @@ namespace Breeze
     }
 
     //________________________________________________________________
-    void Decoration::hoverMoveEvent(QHoverEvent *event)
+    void Decoration::updateButtonHovered(const QHoverEvent *event)
     {
         if (objectName() != "applet-window-buttons")
         {
             const bool groupContains = m_leftButtons->geometry().contains(event->position()) || m_rightButtons->geometry().contains(event->position());
-            setButtonHovered(groupContains);
+            setButtonHovered(groupContains && event->type() != QEvent::HoverLeave);
         }
+    }
 
+    //________________________________________________________________
+    void Decoration::hoverEnterEvent(QHoverEvent *event)
+    {
+        updateButtonHovered(event);
+        KDecoration3::Decoration::hoverEnterEvent(event);
+    }
+
+    //________________________________________________________________
+    void Decoration::hoverMoveEvent(QHoverEvent *event)
+    {
+        updateButtonHovered(event);
         KDecoration3::Decoration::hoverMoveEvent(event);
+    }
+
+    //________________________________________________________________
+    void Decoration::hoverLeaveEvent(QHoverEvent *event)
+    {
+        updateButtonHovered(event);
+        KDecoration3::Decoration::hoverLeaveEvent(event);
     }
 
     //________________________________________________________________
@@ -389,28 +400,29 @@ namespace Breeze
         connect(m_animation, &QVariantAnimation::valueChanged, this, [this](const QVariant &value)
                 { setOpacity(value.toReal()); });
 
-        reconfigure();
-        updateTitleBar();
         auto s = settings();
+
+        // full reconfiguration. Connect before reconfigure() creates the buttons, which read the new settings on the same signal
+        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, SettingsProvider::self(), &SettingsProvider::reconfigure, Qt::UniqueConnection);
+        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::reconfigure);
+        reconfigure();
+
         connect(s.get(), &KDecoration3::DecorationSettings::borderSizeChanged, this, &Decoration::recalculateBorders);
-        connect(s.get(), &KDecoration3::DecorationSettings::borderSizeChanged, this, &Decoration::updateBlur); // for the case when a border with transparency
 
         // a change in font might cause the borders to change
         connect(s.get(), &KDecoration3::DecorationSettings::fontChanged, this, &Decoration::recalculateBorders); // recalculateBorders();
-        connect(s.get(), &KDecoration3::DecorationSettings::fontChanged, this, &Decoration::updateBlur);         // for the case when a border with transparency
         connect(s.get(), &KDecoration3::DecorationSettings::spacingChanged, this, &Decoration::recalculateBorders);
-        connect(s.get(), &KDecoration3::DecorationSettings::spacingChanged, this, &Decoration::updateBlur); // for the case when a border with transparency
 
         // buttons
         connect(s.get(), &KDecoration3::DecorationSettings::spacingChanged, this, &Decoration::updateButtonsGeometryDelayed);
         connect(s.get(), &KDecoration3::DecorationSettings::decorationButtonsLeftChanged, this, &Decoration::updateButtonsGeometryDelayed);
         connect(s.get(), &KDecoration3::DecorationSettings::decorationButtonsRightChanged, this, &Decoration::updateButtonsGeometryDelayed);
 
-        // full reconfiguration
-        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::reconfigure);
-        connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, SettingsProvider::self(), &SettingsProvider::reconfigure, Qt::UniqueConnection);
         connect(s.get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::updateButtonsGeometryDelayed);
 
+        connect(c, &KDecoration3::DecoratedWindow::sizeChanged, this, &Decoration::updateWindowShape);
+        connect(c, &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::updateTitleBar);
+        connect(c, &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::recalculateBorders);
         connect(c, &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &Decoration::recalculateBorders);
         connect(c, &KDecoration3::DecoratedWindow::maximizedHorizontallyChanged, this, &Decoration::recalculateBorders);
         connect(c, &KDecoration3::DecoratedWindow::maximizedVerticallyChanged, this, &Decoration::recalculateBorders);
@@ -424,18 +436,17 @@ namespace Breeze
 
         connect(c, &KDecoration3::DecoratedWindow::activeChanged, this, &Decoration::updateAnimationState);
         connect(c, &KDecoration3::DecoratedWindow::activeChanged, this, &Decoration::createShadow);
-        connect(c, &KDecoration3::DecoratedWindow::activeChanged, this, &Decoration::updateBlur);
-        connect(c, &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::updateTitleBar);
-        connect(c, &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::updateTitleBar);
-        // connect(c, &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::setOpaque);
-        connect(c, &KDecoration3::DecoratedWindow::sizeChanged, this, &Decoration::updateBlur);
 
         connect(c, &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::updateButtonsGeometry);
         connect(c, &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::updateButtonsGeometry);
         connect(c, &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &Decoration::updateButtonsGeometry);
         connect(c, &KDecoration3::DecoratedWindow::shadedChanged, this, &Decoration::updateButtonsGeometry);
 
-        createButtons();
+        // KWin applies setBorders() later, so lay out again once borderTop() and rect() have the new values.
+        connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateTitleBar);
+        connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateWindowShape);
+        connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateButtonsGeometry);
+
         createShadow();
 
         return true;
@@ -445,13 +456,10 @@ namespace Breeze
     void Decoration::updateTitleBar()
     {
         auto s = settings();
-        auto c = window();
         const bool maximized = isMaximized();
-        const int width = maximized ? c->width() : c->width() - 2 * s->largeSpacing() * Metrics::TitleBar_SideMargin;
-        const int height = maximized ? borderTop() : borderTop() - s->smallSpacing() * Metrics::TitleBar_TopMargin;
-        const int x = maximized ? 0 : s->largeSpacing() * Metrics::TitleBar_SideMargin;
-        const int y = maximized ? 0 : s->smallSpacing() * Metrics::TitleBar_TopMargin;
-        setTitleBar(QRect(x, y, width, height));
+        const qreal x = maximized ? 0 : s->largeSpacing() * Metrics::TitleBar_SideMargin;
+        const qreal y = maximized ? 0 : s->smallSpacing() * Metrics::TitleBar_TopMargin;
+        setTitleBar(titleBarRect(rect(), borderTop()).adjusted(x, y, -x, 0));
     }
 
     //________________________________________________________________
@@ -473,29 +481,12 @@ namespace Breeze
     }
 
     //________________________________________________________________
-    void Decoration::updateShadow()
+    static std::shared_ptr<KDecoration3::DecorationShadow> renderShadow(const ShadowStyle &style)
     {
-        auto c = window();
-
-        if (!g_specificShadowsInactiveWindows || c->isActive())
-            updateActiveShadow();
-        else
-            updateInactiveShadow();
-    }
-
-    //________________________________________________________________
-    void Decoration::updateActiveShadow()
-    {
-
-        CompositeShadowParams params;
-        params = lookupShadowParams(g_shadowSizeEnum);
+        const CompositeShadowParams params = lookupShadowParams(style.size);
 
         if (params.isNone())
-        {
-            g_sShadow.reset();
-            setShadow(g_sShadow);
-            return;
-        }
+            return nullptr;
 
         auto withOpacity = [](const QColor &color, qreal opacity) -> QColor
         {
@@ -504,20 +495,19 @@ namespace Breeze
             return c;
         };
 
-        const auto s = settings();
-
-        const QSize boxSize = BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow1.radius)
-                                  .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow2.radius));
+        const qreal radius = 0.5 * style.spacing * (style.cornerRadius + 0.5);
+        const QSize boxSize = BoxShadowRenderer::calculateMinimumBoxSize(2 * style.spacing * params.shadow1.radius)
+                                  .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(2 * style.spacing * params.shadow2.radius));
 
         BoxShadowRenderer shadowRenderer;
-        shadowRenderer.setBorderRadius(0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
+        shadowRenderer.setBorderRadius(radius);
         shadowRenderer.setBoxSize(boxSize);
 
-        const qreal strength = static_cast<qreal>(g_shadowStrength) / 255.0;
+        const qreal strength = static_cast<qreal>(style.strength) / 255.0;
         shadowRenderer.addShadow(params.shadow1.offset, params.shadow1.radius,
-                                 withOpacity(g_shadowColor, params.shadow1.opacity * strength));
+                                 withOpacity(style.color, params.shadow1.opacity * strength));
         shadowRenderer.addShadow(params.shadow2.offset, params.shadow2.radius,
-                                 withOpacity(g_shadowColor, params.shadow2.opacity * strength));
+                                 withOpacity(style.color, params.shadow2.opacity * strength));
 
         QImage shadowTexture = shadowRenderer.render();
 
@@ -540,109 +530,16 @@ namespace Breeze
         painter.setPen(Qt::NoPen);
         painter.setBrush(Qt::black);
         painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-        painter.drawRoundedRect(
-            innerRect,
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5),
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
-
-        // Draw outline.
-        // painter.setPen(withOpacity(g_shadowColor, 0.2 * strength));
-        // painter.setBrush(Qt::NoBrush);
-        // painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        // painter.drawRoundedRect(
-        //     innerRect,
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5),
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5));
+        painter.drawRoundedRect(innerRect, radius, radius);
 
         painter.end();
 
-        g_sShadow = std::make_shared<KDecoration3::DecorationShadow>();
-        g_sShadow->setPadding(padding);
-        g_sShadow->setInnerShadowRect(QRect(outerRect.center(), QSize(1, 1)));
-        g_sShadow->setShadow(shadowTexture);
+        auto shadow = std::make_shared<KDecoration3::DecorationShadow>();
+        shadow->setPadding(padding);
+        shadow->setInnerShadowRect(QRect(outerRect.center(), QSize(1, 1)));
+        shadow->setShadow(shadowTexture);
 
-        setShadow(g_sShadow);
-    }
-
-    //________________________________________________________________
-    void Decoration::updateInactiveShadow()
-    {
-
-        CompositeShadowParams params;
-        params = lookupShadowParamsInactiveWindows(g_shadowSizeEnumInactiveWindows);
-
-        if (params.isNone())
-        {
-            g_sShadow.reset();
-            setShadow(g_sShadow);
-            return;
-        }
-
-        auto withOpacity = [](const QColor &color, qreal opacity) -> QColor
-        {
-            QColor c(color);
-            c.setAlphaF(opacity);
-            return c;
-        };
-
-        const auto s = settings();
-
-        const QSize boxSize = BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow1.radius)
-                                  .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow2.radius));
-
-        BoxShadowRenderer shadowRenderer;
-        shadowRenderer.setBorderRadius(0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
-        shadowRenderer.setBoxSize(boxSize);
-
-        const qreal strength = static_cast<qreal>(g_shadowStrengthInactiveWindows) / 255.0;
-        shadowRenderer.addShadow(params.shadow1.offset, params.shadow1.radius,
-                                 withOpacity(g_shadowColorInactiveWindows, params.shadow1.opacity * strength));
-        shadowRenderer.addShadow(params.shadow2.offset, params.shadow2.radius,
-                                 withOpacity(g_shadowColorInactiveWindows, params.shadow2.opacity * strength));
-
-        QImage shadowTexture = shadowRenderer.render();
-
-        QPainter painter(&shadowTexture);
-        painter.setRenderHint(QPainter::Antialiasing);
-
-        const QRect outerRect = shadowTexture.rect();
-
-        QRect boxRect(QPoint(0, 0), boxSize);
-        boxRect.moveCenter(outerRect.center());
-
-        // Mask out inner rect.
-        const QMargins padding = QMargins(
-            boxRect.left() - outerRect.left() - Metrics::Shadow_Overlap - params.offset.x(),
-            boxRect.top() - outerRect.top() - Metrics::Shadow_Overlap - params.offset.y(),
-            outerRect.right() - boxRect.right() - Metrics::Shadow_Overlap + params.offset.x(),
-            outerRect.bottom() - boxRect.bottom() - Metrics::Shadow_Overlap + params.offset.y());
-        const QRect innerRect = outerRect - padding;
-
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(Qt::black);
-        painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-        painter.drawRoundedRect(
-            innerRect,
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5),
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
-
-        // Draw outline.
-        // painter.setPen(withOpacity(g_shadowColorInactiveWindows, 0.2 * strength));
-        // painter.setBrush(Qt::NoBrush);
-        // painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        // painter.drawRoundedRect(
-        //     innerRect,
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5),
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5));
-
-        painter.end();
-
-        g_sShadow = std::make_shared<KDecoration3::DecorationShadow>();
-        g_sShadow->setPadding(padding);
-        g_sShadow->setInnerShadowRect(QRect(outerRect.center(), QSize(1, 1)));
-        g_sShadow->setShadow(shadowTexture);
-
-        setShadow(g_sShadow);
+        return shadow;
     }
 
     //________________________________________________________________
@@ -723,8 +620,8 @@ namespace Breeze
 
         // borders
         recalculateBorders();
-
-        updateBlur();
+        if (!m_leftButtons || m_macOsButtonLayout != m_internalSettings->macOsButtonLayout())
+            createButtons();
 
         // shadow
         createShadow();
@@ -753,7 +650,7 @@ namespace Breeze
         else
         {
 
-            QFontMetrics fm(s->font());
+            QFontMetrics fm(titleFont(s->font(), m_internalSettings->fractionalTitleSpacing()));
             top += qMax(fm.height(), buttonHeight());
 
             // padding below
@@ -780,83 +677,65 @@ namespace Breeze
         }
 
         setResizeOnlyBorders(QMargins(extHSides, extVSides, extHSides, extVSides));
+        updateTitleBar();
+        updateWindowShape();
     }
 
     //________________________________________________________________
     void Decoration::createButtons()
     {
-        m_leftButtons = new KDecoration3::DecorationButtonGroup(KDecoration3::DecorationButtonGroup::Position::Left, this, &Button::create);
-        m_rightButtons = new KDecoration3::DecorationButtonGroup(KDecoration3::DecorationButtonGroup::Position::Right, this, &Button::create);
+        using Group = KDecoration3::DecorationButtonGroup;
+        using Type = KDecoration3::DecorationButtonType;
+
+        delete m_leftButtons;
+        delete m_rightButtons;
+        m_macOsButtonLayout = m_internalSettings->macOsButtonLayout();
+        if (m_macOsButtonLayout)
+        {
+            // Manually populated groups ignore later changes to Plasma's global layout.
+            m_leftButtons = new Group(this);
+            m_rightButtons = new Group(this);
+            for (auto type : {Type::Close, Type::Minimize, Type::Maximize})
+                m_leftButtons->addButton(Button::create(type, this, m_leftButtons));
+        }
+        else
+        {
+            m_leftButtons = new Group(Group::Position::Left, this, &Button::create);
+            m_rightButtons = new Group(Group::Position::Right, this, &Button::create);
+        }
         updateButtonsGeometryDelayed(); // Calling delayed function because borderTop() is signaling 0 initially.
     }
 
-    void Decoration::updateBlur()
+    void Decoration::updateWindowShape()
     {
-        // access client
-        auto c = window();
-        Q_ASSERT(c);
+        const auto s = settings();
+        const auto c = window();
+        Qt::Edges edges;
+        if (isLeftEdge())
+            edges |= Qt::LeftEdge;
+        if (isRightEdge())
+            edges |= Qt::RightEdge;
+        if (isTopEdge())
+            edges |= Qt::TopEdge;
+        if (isBottomEdge())
+            edges |= Qt::BottomEdge;
 
-        // disable blur if the titlebar is opaque
-        if ((m_internalSettings->opaqueTitleBar() && c->isMaximized()) || (m_opacity == 100 && this->titleBarColor().alpha() == 255))
-        { // opaque titlebar colours
+        const qreal radius = s->isAlphaChannelSupported() ? qMax(0, m_internalSettings->cornerRadius()) : 0;
+        const bool roundClient = BREEZE_HAVE_BORDER_RADIUS && !hideTitleBar() && hasNoBorders()
+            && m_internalSettings->roundedBottomCorners();
+        const auto corners = windowCorners(radius, edges, c->isMaximized(),
+                                           m_internalSettings->roundedTopCornersWhenMaximized(),
+                                           roundClient || borderBottom() > 0 || c->isShaded());
+        m_windowPath = corners.path(rect());
+#if BREEZE_HAVE_BORDER_RADIUS
+        // KWin clips the client. The decoration paints the title itself.
+        setBorderRadius(KDecoration3::BorderRadius(0, 0, roundClient ? corners.bottomRight : 0,
+                                                  roundClient ? corners.bottomLeft : 0));
+#endif
+        if (titleBarAlpha() == 255)
             setBlurRegion(QRegion());
-        }
         else
-        {                                           // transparent titlebar colours
-            calculateWindowAndTitleBarShapes(true); // refreshes m_windowPath
-            setBlurRegion(QRegion(m_windowPath->toFillPolygon().toPolygon()));
-        }
-    }
-
-    void Decoration::calculateWindowAndTitleBarShapes(const bool windowShapeOnly)
-    {
-        auto c = window();
-        Q_ASSERT(c);
-        auto s = settings();
-
-        if (!windowShapeOnly || c->isShaded())
-        {
-            // set titleBar geometry and path
-            m_titleRect = QRect(QPoint(0, 0), QSize(size().width(), borderTop()));
-            m_titleBarPath->clear(); // clear the path for subsequent calls to this function
-            if (isMaximized() || !s->isAlphaChannelSupported())
-            {
-                m_titleBarPath->addRect(m_titleRect);
-            }
-            else if (c->isShaded())
-            {
-                m_titleBarPath->addRoundedRect(m_titleRect, 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            }
-            else
-            {
-                QPainterPath clipRect;
-                clipRect.addRect(m_titleRect);
-
-                // the rect is made a little bit larger to be able to clip away the rounded corners at the bottom and sides
-                m_titleBarPath->addRoundedRect(m_titleRect.adjusted(
-                                                   isLeftEdge() ? -0.5 * s->smallSpacing() * m_internalSettings->cornerRadius() : 0,
-                                                   isTopEdge() ? -0.5 * s->smallSpacing() * m_internalSettings->cornerRadius() : 0,
-                                                   isRightEdge() ? 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius() : 0,
-                                                   0.5 * s->smallSpacing() * m_internalSettings->cornerRadius()),
-                                               0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-
-                *m_titleBarPath = m_titleBarPath->intersected(clipRect);
-            }
-        }
-
-        // set windowPath
-        m_windowPath->clear(); // clear the path for subsequent calls to this function
-        if (!c->isShaded())
-        {
-            if (s->isAlphaChannelSupported() && !isMaximized())
-                m_windowPath->addRoundedRect(rect(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            else
-                m_windowPath->addRect(rect());
-        }
-        else
-        {
-            *m_windowPath = *m_titleBarPath;
-        }
+            setBlurRegion(QRegion(m_windowPath.toFillPolygon().toPolygon()));
     }
 
     //________________________________________________________________
@@ -892,17 +771,8 @@ namespace Breeze
             // spacing (use our own spacing instead of s->smallSpacing()*Metrics::TitleBar_ButtonSpacing)
             m_leftButtons->setSpacing(0.5 * s->smallSpacing() * m_internalSettings->buttonSpacing());
 
-            if (isLeftEdge())
-            {
-                // add offsets on the side buttons, to preserve padding, but satisfy Fitts law
-                auto button = static_cast<Button *>(m_leftButtons->buttons().front());
-                button->setGeometry(QRectF(QPoint(0, 0), QSizeF(bWidth + hPadding, bHeight)));
-                button->setFlag(Button::FlagFirstInList);
-
-                m_leftButtons->setPos(QPointF(hMargin, verticalOffset + vPadding));
-            }
-            else
-                m_leftButtons->setPos(QPointF(hMargin + borderLeft(), verticalOffset + vPadding));
+            // Icons sit at the left of their button, so widening the first one would only open a gap after it.
+            m_leftButtons->setPos(QPointF(hMargin + borderLeft(), verticalOffset + vPadding));
         }
 
         // right buttons
@@ -914,7 +784,7 @@ namespace Breeze
 
             if (isRightEdge())
             {
-
+                // widen the last button towards the screen edge, to satisfy Fitts law
                 auto button = static_cast<Button *>(m_rightButtons->buttons().back());
                 button->setGeometry(QRectF(QPoint(0, 0), QSizeF(bWidth + hPadding, bHeight)));
                 button->setFlag(Button::FlagLastInList);
@@ -931,59 +801,31 @@ namespace Breeze
     //________________________________________________________________
     void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
     {
-        // TODO: optimize based on repaintRegion
-        auto c = window();
-        auto s = settings();
-
-        QColor titleBarColor = this->titleBarColor();
-
-        // paint background
-        if (!c->isShaded())
+        const QColor color = titleBarColor();
+        const QRectF title = titleBarRect(rect(), borderTop());
+        const QRectF frame = hideTitleBar() ? rect() : rect().adjusted(0, borderTop(), 0, 0);
+        if (!window()->isShaded() && (borderLeft() || borderRight() || borderBottom() || hideTitleBar())
+            && frame.intersects(repaintRegion))
         {
-            painter->fillRect(rect(), Qt::transparent);
             painter->save();
             painter->setRenderHint(QPainter::Antialiasing);
-            painter->setBrush(titleBarColor);
-
-            // clip away the top part
-            if (!hideTitleBar())
-                painter->setClipRect(0, borderTop(), size().width(), size().height() - borderTop(), Qt::IntersectClip);
-
-            // When no borders set, outline will be drawn by shader
-            QPen border_pen1;
-            if (borderSize() == 0)
-                border_pen1 = QPen(titleBarColor);
-            else
-                border_pen1 = QPen(titleBarColor.darker(125));
-
-            painter->setPen(border_pen1);
-            if (s->isAlphaChannelSupported())
-            {
-                painter->drawRoundedRect(rect(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            }
-            else
-            {
-                painter->drawRect(rect());
-            }
-
+            painter->setClipRect(frame, Qt::IntersectClip);
+            painter->setBrush(color);
+            painter->setPen(borderSize() == 0 ? color : color.darker(125));
+            painter->drawPath(m_windowPath);
             painter->restore();
         }
 
-        paintTitleBar(painter, repaintRegion);
+        if (!hideTitleBar() && title.intersects(repaintRegion))
+            paintTitleBar(painter, repaintRegion);
 
         if (hasBorders())
         {
             painter->save();
-            // painter->setRenderHint(QPainter::Antialiasing, false);
+            painter->setRenderHint(QPainter::Antialiasing);
             painter->setBrush(Qt::NoBrush);
-
-            QPen border_pen1(titleBarColor.darker(125));
-            painter->setPen(border_pen1);
-            if (s->isAlphaChannelSupported())
-                painter->drawRoundedRect(rect(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            else
-                painter->drawRect(rect());
-
+            painter->setPen(color.darker(125));
+            painter->drawPath(m_windowPath);
             painter->restore();
         }
     }
@@ -991,10 +833,7 @@ namespace Breeze
     //________________________________________________________________
     void Decoration::paintTitleBar(QPainter *painter, const QRectF &repaintRegion)
     {
-        const QRectF titleRect(QPoint(0, 0), QSize(size().width(), borderTop()));
-        if (!titleRect.intersects(repaintRegion))
-            return;
-
+        const QRectF titleRect = titleBarRect(rect(), borderTop());
         auto c = window();
         QColor outlineColor(this->outlineColor());
         QColor titleBarColor = this->titleBarColor();
@@ -1018,24 +857,9 @@ namespace Breeze
             painter->setBrush(titleBarColor);
 
         auto s = settings();
-        if (!s->isAlphaChannelSupported())
-            painter->drawRect(titleRect);
-        else if (!hasBorders())
-        {
-            painter->setClipRect(titleRect, Qt::IntersectClip);
-            // the rect is made a little bit larger to be able to clip away the rounded corners at the bottom and sides
-            QRectF adjustetTitleRect = titleRect.adjusted(
-                isLeftEdge() ? -m_internalSettings->cornerRadius() : 0,
-                isTopEdge() ? -m_internalSettings->cornerRadius() : 0,
-                isRightEdge() ? m_internalSettings->cornerRadius() : 0,
-                m_internalSettings->cornerRadius());
-
-            painter->drawRoundedRect(adjustetTitleRect, m_internalSettings->cornerRadius(), m_internalSettings->cornerRadius());
-        }
-        else
-        {
-            painter->drawRoundedRect(titleRect, m_internalSettings->cornerRadius(), m_internalSettings->cornerRadius());
-        }
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setClipRect(titleRect, Qt::IntersectClip);
+        painter->drawPath(m_windowPath);
 
         if (!c->isShaded() && !hideTitleBar() && outlineColor.isValid())
         {
@@ -1045,26 +869,27 @@ namespace Breeze
             QPen pen(outlineColor);
             pen.setWidth(1);
             painter->setPen(pen);
-            painter->drawLine(titleRect.bottomLeft() + QPoint(borderSize(), 0), titleRect.bottomRight() - QPoint(borderSize(), 0));
+            const qreal y = titleRect.bottom() - 0.5;
+            painter->drawLine(QPointF(borderLeft(), y), QPointF(titleRect.right() - borderRight(), y));
         }
 
         painter->restore();
 
-        if (!hideTitleBar())
-        {
-            // draw all buttons
-            m_leftButtons->paint(painter, repaintRegion);
-            m_rightButtons->paint(painter, repaintRegion);
+        m_leftButtons->paint(painter, repaintRegion);
+        m_rightButtons->paint(painter, repaintRegion);
 
-            // draw caption
+        const QFont font = titleFont(s->font(), m_internalSettings->fractionalTitleSpacing());
+        const QFontMetricsF metrics(font, painter->device());
+        const auto [bounds, alignment] = captionRect(metrics);
+        if (bounds.isEmpty() || !bounds.intersects(repaintRegion))
+            return;
 
-            painter->setFont(s->font());
-            painter->setPen(fontColor());
-
-            const auto cR = captionRect();
-            const QString caption = painter->fontMetrics().elidedText(c->caption(), Qt::ElideMiddle, cR.first.width());
-            painter->drawText(cR.first, cR.second | Qt::TextSingleLine, caption);
-        }
+        painter->save();
+        painter->setFont(font);
+        painter->setPen(fontColor());
+        const QString caption = metrics.elidedText(c->caption(), Qt::ElideMiddle, bounds.width());
+        painter->drawText(bounds, alignment | Qt::TextSingleLine | Qt::AlignAbsolute, caption);
+        painter->restore();
     }
 
     //________________________________________________________________
@@ -1101,91 +926,55 @@ namespace Breeze
     }
 
     //________________________________________________________________
-    QPair<QRect, Qt::Alignment> Decoration::captionRect() const
+    QPair<QRectF, Qt::Alignment> Decoration::captionRect(const QFontMetricsF &metrics) const
     {
-        if (hideTitleBar())
-            return qMakePair(QRect(), Qt::AlignCenter);
-        else
+        const auto s = settings();
+        const qreal spacing = s->smallSpacing();
+        const qreal gap = spacing * (qreal(Metrics::TitleBar_SideMargin) + 0.5 * m_internalSettings->buttonPadding());
+        const QRectF fullRect(0, s->smallSpacing() * Metrics::TitleBar_TopMargin, size().width(), captionHeight());
+        const auto area = fullRect.adjusted(borderLeft(), 0, -borderRight(), 0);
+        const auto bounds = captionBounds(area, m_leftButtons->geometry(), m_rightButtons->geometry(),
+                                          gap, 0.5 * spacing * m_internalSettings->hOffset());
+
+        switch (m_internalSettings->titleAlignment())
         {
-
-            auto s = settings();
-            auto c = window();
-            const int leftOffset = m_leftButtons->buttons().isEmpty() ? Metrics::TitleBar_SideMargin * settings()->smallSpacing() + 0.5 * s->smallSpacing() * m_internalSettings->buttonPadding() + 0.5 * s->smallSpacing() * m_internalSettings->hOffset() : m_leftButtons->geometry().x() + m_leftButtons->geometry().width() + Metrics::TitleBar_SideMargin * settings()->smallSpacing() + 0.5 * s->smallSpacing() * m_internalSettings->buttonPadding();
-
-            const int rightOffset = m_rightButtons->buttons().isEmpty() ? Metrics::TitleBar_SideMargin * settings()->smallSpacing() + 0.5 * s->smallSpacing() * m_internalSettings->buttonPadding() + 0.5 * s->smallSpacing() * m_internalSettings->hOffset() : size().width() - m_rightButtons->geometry().x() + Metrics::TitleBar_SideMargin * settings()->smallSpacing() + 0.5 * s->smallSpacing() * m_internalSettings->buttonPadding();
-
-            const int yOffset = settings()->smallSpacing() * Metrics::TitleBar_TopMargin;
-            const QRect maxRect(leftOffset, yOffset, size().width() - leftOffset - rightOffset, captionHeight());
-
-            switch (m_internalSettings->titleAlignment())
-            {
-            case InternalSettings::AlignLeft:
-                return qMakePair(maxRect, Qt::AlignVCenter | Qt::AlignLeft);
-
-            case InternalSettings::AlignRight:
-                return qMakePair(maxRect, Qt::AlignVCenter | Qt::AlignRight);
-
-            case InternalSettings::AlignCenter:
-                return qMakePair(maxRect, Qt::AlignCenter);
-
-            default:
-            case InternalSettings::AlignCenterFullWidth:
-            {
-
-                // full caption rect
-                const QRect fullRect = QRect(0, yOffset, size().width(), captionHeight());
-                QRect boundingRect(settings()->fontMetrics().boundingRect(c->caption()).toRect());
-
-                // text bounding rect
-                boundingRect.setTop(yOffset);
-                boundingRect.setHeight(captionHeight());
-                boundingRect.moveLeft((size().width() - boundingRect.width()) / 2);
-
-                if (boundingRect.left() < leftOffset)
-                    return qMakePair(maxRect, Qt::AlignVCenter | Qt::AlignLeft);
-                else if (boundingRect.right() > size().width() - rightOffset)
-                    return qMakePair(maxRect, Qt::AlignVCenter | Qt::AlignRight);
-                else
-                    return qMakePair(fullRect, Qt::AlignCenter);
-            }
-            }
+        case InternalSettings::AlignLeft:
+            return {bounds, Qt::AlignVCenter | Qt::AlignLeft};
+        case InternalSettings::AlignRight:
+            return {bounds, Qt::AlignVCenter | Qt::AlignRight};
+        case InternalSettings::AlignCenter:
+            return {bounds, Qt::AlignCenter};
+        default:
+        case InternalSettings::AlignCenterFullWidth:
+        {
+            const qreal halfWidth = metrics.horizontalAdvance(window()->caption()) / 2;
+            const qreal center = fullRect.center().x();
+            if (center - halfWidth < bounds.left())
+                return {bounds, Qt::AlignVCenter | Qt::AlignLeft};
+            if (center + halfWidth > bounds.right())
+                return {bounds, Qt::AlignVCenter | Qt::AlignRight};
+            return {fullRect, Qt::AlignCenter};
+        }
         }
     }
 
     //________________________________________________________________
     void Decoration::createShadow()
     {
-        if (!g_sShadow)
-        {
-            g_shadowSizeEnum = m_internalSettings->shadowSize();
-            g_shadowStrength = m_internalSettings->shadowStrength();
-            g_shadowColor = m_internalSettings->shadowColor();
-            g_specificShadowsInactiveWindows = m_internalSettings->specificShadowsInactiveWindows();
-            g_shadowSizeEnumInactiveWindows = m_internalSettings->shadowSizeInactiveWindows();
-            g_shadowStrengthInactiveWindows = m_internalSettings->shadowStrengthInactiveWindows();
-            g_shadowColorInactiveWindows = m_internalSettings->shadowColorInactiveWindows();
+        const auto &config = *m_internalSettings;
+        const bool inactive = config.specificShadowsInactiveWindows() && !window()->isActive();
+        const ShadowStyle style{
+            inactive ? config.shadowSizeInactiveWindows() : config.shadowSize(),
+            inactive ? config.shadowStrengthInactiveWindows() : config.shadowStrength(),
+            inactive ? config.shadowColorInactiveWindows() : config.shadowColor(),
+            config.cornerRadius(),
+            settings()->smallSpacing()};
 
-            updateShadow();
-        }
-        else if (g_shadowSizeEnum != m_internalSettings->shadowSize() || g_shadowStrength != m_internalSettings->shadowStrength() || g_shadowColor != m_internalSettings->shadowColor())
-        {
-            g_shadowSizeEnum = m_internalSettings->shadowSize();
-            g_shadowStrength = m_internalSettings->shadowStrength();
-            g_shadowColor = m_internalSettings->shadowColor();
-
-            updateActiveShadow();
-        }
-        else if (g_specificShadowsInactiveWindows != m_internalSettings->specificShadowsInactiveWindows() || g_shadowSizeEnumInactiveWindows != m_internalSettings->shadowSizeInactiveWindows() || g_shadowStrengthInactiveWindows != m_internalSettings->shadowStrengthInactiveWindows() || g_shadowColorInactiveWindows != m_internalSettings->shadowColorInactiveWindows())
-        {
-            g_specificShadowsInactiveWindows = m_internalSettings->specificShadowsInactiveWindows();
-            g_shadowSizeEnumInactiveWindows = m_internalSettings->shadowSizeInactiveWindows();
-            g_shadowStrengthInactiveWindows = m_internalSettings->shadowStrengthInactiveWindows();
-            g_shadowColorInactiveWindows = m_internalSettings->shadowColorInactiveWindows();
-
-            updateInactiveShadow();
-        }
-        else
-            updateShadow();
+        // Rendering blurs an image, so only do it when the result would change.
+        auto &cached = g_shadows[inactive];
+        if (cached.style != style)
+            cached = {style, renderShadow(style)};
+        setShadow(cached.shadow);
     }
 
     //_________________________________________________________________

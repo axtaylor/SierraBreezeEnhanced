@@ -119,7 +119,9 @@ namespace Breeze
         void setButtonHovered(bool value);
 
         protected:
+        void hoverEnterEvent(QHoverEvent *event) override;
         void hoverMoveEvent(QHoverEvent *event) override;
+        void hoverLeaveEvent(QHoverEvent *event) override;
         //@}
 
 
@@ -134,20 +136,17 @@ namespace Breeze
         void updateTitleBar();
         void updateAnimationState();
         void updateSizeGripVisibility();
-        void updateBlur();
+        void updateWindowShape();
         void createShadow();
 
         private:
 
         //* return the rect in which caption will be drawn
-        QPair<QRect,Qt::Alignment> captionRect() const;
+        QPair<QRectF, Qt::Alignment> captionRect(const QFontMetricsF &metrics) const;
 
         void createButtons();
+        void updateButtonHovered(const QHoverEvent *event);
         void paintTitleBar(QPainter *painter, const QRectF &repaintRegion);
-        void updateShadow();
-        void updateActiveShadow();
-        void updateInactiveShadow();
-        void calculateWindowAndTitleBarShapes(const bool windowShapeOnly=false);
 
         //*@name border size
         //@{
@@ -166,6 +165,7 @@ namespace Breeze
         //@}
 
         InternalSettingsPtr m_internalSettings;
+        bool m_macOsButtonLayout = false;
         KDecoration3::DecorationButtonGroup *m_leftButtons = nullptr;
         KDecoration3::DecorationButtonGroup *m_rightButtons = nullptr;
 
@@ -178,13 +178,7 @@ namespace Breeze
         //* active state change opacity
         qreal m_opacity = 0;
 
-        //* Rectangular area of titlebar without clipped corners
-        QRect m_titleRect;
-        
-        //* Exact titlebar path, with clipped rounded corners
-        std::shared_ptr<QPainterPath> m_titleBarPath = std::make_shared<QPainterPath>();
-        //* Exact window path, with clipped rounded corners
-        std::shared_ptr<QPainterPath> m_windowPath = std::make_shared<QPainterPath>();
+        QPainterPath m_windowPath;
     };
 
     bool Decoration::hasBorders() const

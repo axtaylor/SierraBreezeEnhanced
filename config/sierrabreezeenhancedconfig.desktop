@@ -1,5 +1,5 @@
 [Desktop Entry]
-Exec=kcmshell5 sierrabreezeenhancedconfig
+Exec=kcmshell6 kcm_sierrabreezeenhanceddecoration
 Icon=preferences-system-windows
 Type=Service
 X-KDE-ServiceTypes=KCModule

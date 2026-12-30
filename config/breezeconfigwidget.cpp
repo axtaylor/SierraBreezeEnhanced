@@ -26,11 +26,14 @@
 #include "breezeconfigwidget.h"
 #include "breezeexceptionlist.h"
 #include "breezesettings.h"
+#include "config-breeze.h"
 
 #include <KLocalizedString>
+#include <kconfig_version.h>
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QStandardItemModel>
 
 namespace Breeze
 {
@@ -44,14 +47,56 @@ namespace Breeze
 
         // configuration
         m_ui.setupUi( widget() );
+#if !BREEZE_HAVE_BORDER_RADIUS
+        m_ui.roundedBottomCorners->hide();
+#endif
+
+        // The item data holds the style, so the list order is independent of the saved values.
+        const auto addButtonStyles = [this]( const QString& category, const QList<QPair<QString, int>>& styles )
+        {
+            QFont font;
+            font.setBold( true );
+            auto header = new QStandardItem( category );
+            header->setFont( font );
+            header->setFlags( Qt::NoItemFlags );
+            qobject_cast<QStandardItemModel*>( m_ui.buttonStyle->model() )->appendRow( header );
+            for( const auto& style : styles ) m_ui.buttonStyle->addItem( style.first, style.second );
+        };
+
+        addButtonStyles( i18n( "System" ), {
+            { i18n( "Plasma" ), InternalSettings::plasma },
+            { i18n( "Gnome" ), InternalSettings::gnome } } );
+        addButtonStyles( i18n( "macOS Golden Gate" ), {
+            { i18n( "macOS Golden Gate" ), InternalSettings::macGoldenGate },
+            { i18n( "macOS Golden Gate Active" ), InternalSettings::macGoldenGateActive } } );
+        addButtonStyles( i18n( "macOS Tahoe" ), {
+            { i18n( "macOS Tahoe" ), InternalSettings::macSierra },
+            { i18n( "macOS Tahoe Active" ), InternalSettings::macTahoeActive },
+            { i18n( "macOS Tahoe Dark Aurorae" ), InternalSettings::macDarkAurorae } } );
+        addButtonStyles( i18n( "Sierra Breeze" ), {
+            { i18n( "SBE Sierra" ), InternalSettings::sbeSierra },
+            { i18n( "SBE Sierra Active" ), InternalSettings::sbeSierraActive },
+            { i18n( "SBE Sierra Inactive" ), InternalSettings::sbeSierraInactive },
+            { i18n( "SBE Dark Aurorae" ), InternalSettings::sbeDarkAurorae },
+            { i18n( "SBE Dark Aurorae Active" ), InternalSettings::sbeDarkAuroraeActive },
+            { i18n( "SBE Dark Aurorae Inactive" ), InternalSettings::sbeDarkAuroraeInactive } } );
+        addButtonStyles( i18n( "Symbols" ), {
+            { i18n( "Sierra Color Symbols" ), InternalSettings::sierraColorSymbols },
+            { i18n( "Dark Aurorae Color Symbols" ), InternalSettings::darkAuroraeColorSymbols },
+            { i18n( "Sierra Monochrome Symbols" ), InternalSettings::sierraMonochromeSymbols },
+            { i18n( "Dark Aurorae Monochrome Symbols" ), InternalSettings::darkAuroraeMonochromeSymbols } } );
 
         // track ui changes
         connect( m_ui.titleAlignment, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()) );
+        connect(m_ui.macOsButtonLayout, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
+        connect(m_ui.fractionalTitleSpacing, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
         connect( m_ui.buttonSize, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()) );
         connect( m_ui.buttonSpacing, QOverload<int>::of(&QSpinBox::valueChanged), [this](int /*i*/){updateChanged();} );
         connect( m_ui.buttonPadding, SIGNAL(valueChanged(int)), SLOT(updateChanged()) );
         connect( m_ui.hOffset, SIGNAL(valueChanged(int)), SLOT(updateChanged()) );
         connect( m_ui.unisonHovering, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged );
+        connect( m_ui.roundedBottomCorners, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
+        connect( m_ui.roundedTopCornersWhenMaximized, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
         connect( m_ui.cornerRadiusSpinBox, QOverload<int>::of(&QSpinBox::valueChanged), [this](int /*i*/){updateChanged();} );
         connect( m_ui.drawBorderOnMaximizedWindows, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged );
         connect( m_ui.drawSizeGrip, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged );
@@ -93,9 +138,13 @@ namespace Breeze
 
         // assign to ui
         m_ui.titleAlignment->setCurrentIndex( m_internalSettings->titleAlignment() );
+        m_ui.macOsButtonLayout->setChecked(m_internalSettings->macOsButtonLayout());
+        m_ui.fractionalTitleSpacing->setChecked(m_internalSettings->fractionalTitleSpacing());
         m_ui.buttonSize->setCurrentIndex( m_internalSettings->buttonSize() );
         m_ui.buttonSpacing->setValue( m_internalSettings->buttonSpacing() );
         m_ui.buttonPadding->setValue( m_internalSettings->buttonPadding() );
+        m_ui.roundedBottomCorners->setChecked(m_internalSettings->roundedBottomCorners());
+        m_ui.roundedTopCornersWhenMaximized->setChecked(m_internalSettings->roundedTopCornersWhenMaximized());
         m_ui.hOffset->setValue( m_internalSettings->hOffset() );
         m_ui.unisonHovering->setChecked( m_internalSettings->unisonHovering() );
         m_ui.cornerRadiusSpinBox->setValue( m_internalSettings->cornerRadius() );
@@ -105,7 +154,7 @@ namespace Breeze
         m_ui.drawBackgroundGradient->setChecked( m_internalSettings->drawBackgroundGradient() );
         m_ui.animationsEnabled->setChecked( m_internalSettings->animationsEnabled() );
         m_ui.animationsDuration->setValue( m_internalSettings->animationsDuration() );
-        m_ui.buttonStyle->setCurrentIndex ( m_internalSettings->buttonStyle() );
+        m_ui.buttonStyle->setCurrentIndex( m_ui.buttonStyle->findData( m_internalSettings->buttonStyle() ) );
         m_ui.opacitySpinBox->setValue( m_internalSettings->backgroundOpacity() );
         m_ui.gradientSpinBox->setValue( m_internalSettings->backgroundGradientIntensity() );
         m_ui.drawTitleBarSeparator->setChecked( m_internalSettings->drawTitleBarSeparator() );
@@ -144,9 +193,13 @@ namespace Breeze
 
         // apply modifications from ui
         m_internalSettings->setTitleAlignment( m_ui.titleAlignment->currentIndex() );
+        m_internalSettings->setMacOsButtonLayout(m_ui.macOsButtonLayout->isChecked());
+        m_internalSettings->setFractionalTitleSpacing(m_ui.fractionalTitleSpacing->isChecked());
         m_internalSettings->setButtonSize( m_ui.buttonSize->currentIndex() );
         m_internalSettings->setButtonSpacing( m_ui.buttonSpacing->value() );
         m_internalSettings->setButtonPadding( m_ui.buttonPadding->value() );
+        m_internalSettings->setRoundedBottomCorners(m_ui.roundedBottomCorners->isChecked());
+        m_internalSettings->setRoundedTopCornersWhenMaximized(m_ui.roundedTopCornersWhenMaximized->isChecked());
         m_internalSettings->setHOffset( m_ui.hOffset->value() );
         m_internalSettings->setUnisonHovering( m_ui.unisonHovering->isChecked() );
         m_internalSettings->setCornerRadius( m_ui.cornerRadiusSpinBox->value() );
@@ -156,7 +209,7 @@ namespace Breeze
         m_internalSettings->setDrawBackgroundGradient( m_ui.drawBackgroundGradient->isChecked() );
         m_internalSettings->setAnimationsEnabled( m_ui.animationsEnabled->isChecked() );
         m_internalSettings->setAnimationsDuration( m_ui.animationsDuration->value() );
-        m_internalSettings->setButtonStyle( m_ui.buttonStyle->currentIndex() );
+        m_internalSettings->setButtonStyle( m_ui.buttonStyle->currentData().toInt() );
         m_internalSettings->setBackgroundOpacity(m_ui.opacitySpinBox->value());
         m_internalSettings->setBackgroundGradientIntensity(m_ui.gradientSpinBox->value());
         m_internalSettings->setDrawTitleBarSeparator(m_ui.drawTitleBarSeparator->isChecked());
@@ -182,7 +235,11 @@ namespace Breeze
         ExceptionList( exceptions ).writeConfig( m_configuration );
 
         // sync configuration
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+        m_configuration->syncNow();
+#else
         m_configuration->sync();
+#endif
         setNeedsSave( false );
 
         // needed to tell kwin to reload when running from external kcmshell
@@ -203,15 +260,19 @@ namespace Breeze
     void ConfigWidget::defaults()
     {
 
-        // create internal settings and load from rc files
+        const auto savedSettings = m_internalSettings;
         m_internalSettings = InternalSettingsPtr( new InternalSettings() );
         m_internalSettings->setDefaults();
 
         // assign to ui
         m_ui.titleAlignment->setCurrentIndex( m_internalSettings->titleAlignment() );
+        m_ui.macOsButtonLayout->setChecked(m_internalSettings->macOsButtonLayout());
+        m_ui.fractionalTitleSpacing->setChecked(m_internalSettings->fractionalTitleSpacing());
         m_ui.buttonSize->setCurrentIndex( m_internalSettings->buttonSize() );
         m_ui.buttonSpacing->setValue( m_internalSettings->buttonSpacing() );
         m_ui.buttonPadding->setValue( m_internalSettings->buttonPadding() );
+        m_ui.roundedBottomCorners->setChecked(m_internalSettings->roundedBottomCorners());
+        m_ui.roundedTopCornersWhenMaximized->setChecked(m_internalSettings->roundedTopCornersWhenMaximized());
         m_ui.hOffset->setValue( m_internalSettings->hOffset() );
         m_ui.unisonHovering->setChecked( m_internalSettings->unisonHovering() );
         m_ui.cornerRadiusSpinBox->setValue( m_internalSettings->cornerRadius() );
@@ -226,7 +287,7 @@ namespace Breeze
 
         m_ui.animationsEnabled->setChecked( m_internalSettings->animationsEnabled() );
         m_ui.animationsDuration->setValue( m_internalSettings->animationsDuration() );
-        m_ui.buttonStyle->setCurrentIndex( m_internalSettings->buttonStyle() );
+        m_ui.buttonStyle->setCurrentIndex( m_ui.buttonStyle->findData( m_internalSettings->buttonStyle() ) );
         m_ui.opacitySpinBox->setValue( m_internalSettings->backgroundOpacity() );
         m_ui.gradientSpinBox->setValue( m_internalSettings->backgroundGradientIntensity() );
 
@@ -240,6 +301,8 @@ namespace Breeze
         m_ui.shadowStrengthInactiveWindows->setValue( qRound(qreal(m_internalSettings->shadowStrengthInactiveWindows()*100)/255 ) );
         m_ui.shadowColorInactiveWindows->setColor( m_internalSettings->shadowColorInactiveWindows() );
 
+        m_internalSettings = savedSettings;
+        updateChanged();
     }
 
     //_______________________________________________
@@ -253,9 +316,13 @@ namespace Breeze
         bool modified( false );
 
         if( m_ui.titleAlignment->currentIndex() != m_internalSettings->titleAlignment() ) modified = true;
+        else if (m_ui.macOsButtonLayout->isChecked() != m_internalSettings->macOsButtonLayout()) modified = true;
+        else if (m_ui.fractionalTitleSpacing->isChecked() != m_internalSettings->fractionalTitleSpacing()) modified = true;
         else if( m_ui.buttonSize->currentIndex() != m_internalSettings->buttonSize() ) modified = true;
         else if( m_ui.buttonSpacing->value() != m_internalSettings->buttonSpacing() ) modified = true;
         else if ( m_ui.buttonPadding->value() != m_internalSettings->buttonPadding() ) modified = true;
+        else if ( m_ui.roundedBottomCorners->isChecked() != m_internalSettings->roundedBottomCorners()) modified = true;
+        else if ( m_ui.roundedTopCornersWhenMaximized->isChecked() != m_internalSettings->roundedTopCornersWhenMaximized()) modified = true;
         else if ( m_ui.hOffset->value() != m_internalSettings->hOffset() ) modified = true;
         else if( m_ui.unisonHovering->isChecked() != m_internalSettings->unisonHovering() ) modified = true;
         else if( m_ui.cornerRadiusSpinBox->value() != m_internalSettings->cornerRadius() ) modified = true;
@@ -263,7 +330,7 @@ namespace Breeze
         else if( m_ui.drawSizeGrip->isChecked() !=  m_internalSettings->drawSizeGrip() ) modified = true;
         else if( m_ui.opaqueTitleBar->isChecked() !=  m_internalSettings->opaqueTitleBar() ) modified = true;
         else if( m_ui.drawBackgroundGradient->isChecked() !=  m_internalSettings->drawBackgroundGradient() ) modified = true;
-        else if( m_ui.buttonStyle->currentIndex() != m_internalSettings->buttonStyle() ) modified = true;
+        else if( m_ui.buttonStyle->currentData().toInt() != m_internalSettings->buttonStyle() ) modified = true;
         else if( m_ui.opacitySpinBox->value() != m_internalSettings->backgroundOpacity() ) modified = true;
         else if( m_ui.gradientSpinBox->value() != m_internalSettings->backgroundGradientIntensity() ) modified = true;
         else if (m_ui.drawTitleBarSeparator->isChecked() != m_internalSettings->drawTitleBarSeparator()) modified = true;
