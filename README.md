@@ -201,11 +201,6 @@ sudo cmake --build build/release --target uninstall
 Keep the build directory until uninstall completes. Your personal settings
 remain in `~/.config/sierrabreezeenhancedrc`.
 
-## Development
-
-See the [architecture](agents/ARCHITECTURE.md), [performance checks](agents/PERFORMANCE.md)
-and [test instructions](tests/README.md).
-
 ## License and credits
 
 Sierra Breeze Enhanced started as a fork of Breeze Enhanced. It builds on Breeze,
