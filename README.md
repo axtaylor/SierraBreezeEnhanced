@@ -4,27 +4,28 @@ Sierra Breeze Enhanced is a native KWin window decoration for KDE Plasma 6. It l
 you position the window title, customize buttons and shadows, and control how
 corners look when a window is tiled or maximized.
 
+## Desktop Appearance
+
+#### Golden Gate Dark Window
+
 ![Modern window style](screenshots/modern-window.png)
 
+#### Golden Gate Desktop View
 
-## Appearance
+![Modern window style](screenshots/modern-desktop.png)
 
+## Included Decorations
 
-#### System
-
-| Plasma | Gnome |
-| :---: | :---: |
-| <img src="screenshots/buttons/plasma.png" width="240" alt="Plasma buttons"> | <img src="screenshots/buttons/gnome.png" width="240" alt="Gnome buttons"> |
 
 #### Golden Gate
 
-| macOS Golden Gate | macOS Golden Gate Active |
+| Golden Gate | Golden Gate Active |
 | :---: | :---: |
 | <img src="screenshots/buttons/macGoldenGate.png" width="240" alt="macOS Golden Gate buttons"> | <img src="screenshots/buttons/macGoldenGateActive.png" width="240" alt="macOS Golden Gate Active buttons"> |
 
 #### Tahoe
 
-| macOS Tahoe | macOS Tahoe Active | macOS Tahoe Dark Aurorae |
+| Tahoe | Tahoe Active | Tahoe Dark Aurorae |
 | :---: | :---: | :---: |
 | <img src="screenshots/buttons/macSierra.png" width="240" alt="macOS Tahoe buttons"> | <img src="screenshots/buttons/macTahoeActive.png" width="240" alt="macOS Tahoe Active buttons"> | <img src="screenshots/buttons/macDarkAurorae.png" width="240" alt="macOS Tahoe Dark Aurorae buttons"> |
 
@@ -48,6 +49,13 @@ corners look when a window is tiled or maximized.
 | Sierra Monochrome Symbols | Dark Aurorae Monochrome Symbols |
 | :---: | :---: |
 | <img src="screenshots/buttons/sierraMonochromeSymbols.png" width="240" alt="Sierra Monochrome Symbols buttons"> | <img src="screenshots/buttons/darkAuroraeMonochromeSymbols.png" width="240" alt="Dark Aurorae Monochrome Symbols buttons"> |
+
+#### System
+
+| Plasma | Gnome |
+| :---: | :---: |
+| <img src="screenshots/buttons/plasma.png" width="240" alt="Plasma buttons"> | <img src="screenshots/buttons/gnome.png" width="240" alt="Gnome buttons"> |
+
 
 ## Install a prebuilt package
 
