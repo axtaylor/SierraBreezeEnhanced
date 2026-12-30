@@ -70,6 +70,7 @@ private Q_SLOTS:
             QVERIFY(!option->isChecked() && !module->needsSave());
         }
         QVERIFY(!top->isChecked() && !bottom->isChecked());
+        QCOMPARE(radius->value(), 12);
         top->click();
         QVERIFY(module->needsSave());
         module->save();

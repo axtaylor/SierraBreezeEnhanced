@@ -6,6 +6,9 @@ Unreleased
 * Added an option for fractional letter spacing in window titles.
 * Added an option for macOS button order on the left, independent of Plasma's layout.
 
+* Changed the default settings: SBE Sierra Active buttons in the small size, centered titles and 12 px rounded top corners, with the gradient, separator and unison hovering off.
+* Moved the button style to the top of the General tab and grouped the opacity and gradient options.
+
 * Fixed uneven spacing after the first left button on maximized windows.
 * Fixed corner radius rounding all title bar corners when window borders are enabled. (#153)
 * Fixed title bar and body length misalignment at certain resolutions. (#157)

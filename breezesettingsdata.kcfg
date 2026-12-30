@@ -85,7 +85,7 @@
           <choice name="AlignCenterFullWidth" />
           <choice name="AlignRight" />
       </choices>
-      <default>AlignCenterFullWidth</default>
+      <default>AlignCenter</default>
     </entry>
 
     <entry name="FractionalTitleSpacing" type="Bool">
@@ -105,7 +105,7 @@
           <choice name="ButtonLarge" />
           <choice name="ButtonVeryLarge" />
       </choices>
-      <default>ButtonDefault</default>
+      <default>ButtonSmall</default>
     </entry>
 
     <!-- button style -->
@@ -126,7 +126,7 @@
         <choice name="sierraMonochromeSymbols" />
         <choice name="darkAuroraeMonochromeSymbols" />
       </choices>
-      <default>macDarkAurorae</default>
+      <default>sbeSierraActive</default>
     </entry>
 
     <entry name="ButtonSpacing" type = "Int">
@@ -164,7 +164,7 @@
 
     <!-- unison hovering -->
     <entry name="UnisonHovering" type = "Bool">
-      <default>true</default>
+      <default>false</default>
     </entry>
 
     <!-- maximized windows -->
@@ -174,7 +174,7 @@
 
     <!-- corner radius -->
     <entry name="CornerRadius" type = "Int">
-      <default>0</default>
+      <default>12</default>
     </entry>
 
     <entry name="RoundedTopCornersWhenMaximized" type="Bool">
@@ -188,7 +188,7 @@
 
     <!-- size grip -->
     <entry name="DrawBackgroundGradient" type = "Bool">
-        <default>true</default>
+        <default>false</default>
     </entry>
 
     <entry name="BackgroundGradientIntensity" type = "Int">
@@ -206,7 +206,7 @@
 
     <!-- titlebar separator -->
     <entry name="DrawTitleBarSeparator" type = "Bool">
-      <default>true</default>
+      <default>false</default>
     </entry>
 
     <!-- opaque title bar -->

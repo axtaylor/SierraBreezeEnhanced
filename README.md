@@ -131,9 +131,12 @@ save your work and sign out and back in.
 ## Customize the decoration
 
 Click the edit icon on the Sierra Breeze Enhanced tile to open its settings.
-Choose a **corner radius** above zero to see rounded corners. Rounding the
-top corners of maximized windows is off by default. The bottom-corner checkbox
-appears when KWin supports clipping borderless windows.
+The top corners are rounded by default. Set the **corner radius** to zero for
+square corners. Rounding the top corners of maximized windows and rounding the
+bottom corners are both off by default. The bottom-corner option applies to
+windows without borders, so set Plasma's **Window border size** to **No window
+borders** to use it. Its checkbox appears when KWin supports clipping borderless
+windows.
 
 If letters in window titles look unevenly spaced, turn on **Fractional letter
 spacing**. Full font hinting rounds each letter to a whole pixel, and some fonts
@@ -146,7 +149,7 @@ the title bar gradient and opacity. Use **Window-Specific Overrides** to match
 a window title or class with a regular expression. **Only for modal dialogs**
 limits a rule to modal windows.
 
-![Sierra Breeze Enhanced settings with an 8 px corner radius](screenshots/SBE_settings.png)
+![Sierra Breeze Enhanced default settings](screenshots/SBE_settings.png)
 
 ## Troubleshooting
 
