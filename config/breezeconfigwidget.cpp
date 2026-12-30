@@ -33,6 +33,7 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QStandardItemModel>
 
 namespace Breeze
 {
@@ -49,6 +50,41 @@ namespace Breeze
 #if !BREEZE_HAVE_BORDER_RADIUS
         m_ui.roundedBottomCorners->hide();
 #endif
+
+        // The item data holds the style, so the list order is independent of the saved values.
+        const auto addButtonStyles = [this]( const QString& category, const QList<QPair<QString, int>>& styles )
+        {
+            QFont font;
+            font.setBold( true );
+            auto header = new QStandardItem( category );
+            header->setFont( font );
+            header->setFlags( Qt::NoItemFlags );
+            qobject_cast<QStandardItemModel*>( m_ui.buttonStyle->model() )->appendRow( header );
+            for( const auto& style : styles ) m_ui.buttonStyle->addItem( style.first, style.second );
+        };
+
+        addButtonStyles( i18n( "System" ), {
+            { i18n( "Plasma" ), InternalSettings::plasma },
+            { i18n( "Gnome" ), InternalSettings::gnome } } );
+        addButtonStyles( i18n( "macOS Tahoe" ), {
+            { i18n( "macOS Tahoe" ), InternalSettings::macSierra },
+            { i18n( "macOS Tahoe Active" ), InternalSettings::macTahoeActive },
+            { i18n( "macOS Tahoe Dark Aurorae" ), InternalSettings::macDarkAurorae } } );
+        addButtonStyles( i18n( "macOS Golden Gate" ), {
+            { i18n( "macOS Golden Gate" ), InternalSettings::macGoldenGate },
+            { i18n( "macOS Golden Gate Active" ), InternalSettings::macGoldenGateActive } } );
+        addButtonStyles( i18n( "Sierra Breeze" ), {
+            { i18n( "SBE Sierra" ), InternalSettings::sbeSierra },
+            { i18n( "SBE Sierra Active" ), InternalSettings::sbeSierraActive },
+            { i18n( "SBE Sierra Inactive" ), InternalSettings::sbeSierraInactive },
+            { i18n( "SBE Dark Aurorae" ), InternalSettings::sbeDarkAurorae },
+            { i18n( "SBE Dark Aurorae Active" ), InternalSettings::sbeDarkAuroraeActive },
+            { i18n( "SBE Dark Aurorae Inactive" ), InternalSettings::sbeDarkAuroraeInactive } } );
+        addButtonStyles( i18n( "Symbols" ), {
+            { i18n( "Sierra Color Symbols" ), InternalSettings::sierraColorSymbols },
+            { i18n( "Dark Aurorae Color Symbols" ), InternalSettings::darkAuroraeColorSymbols },
+            { i18n( "Sierra Monochrome Symbols" ), InternalSettings::sierraMonochromeSymbols },
+            { i18n( "Dark Aurorae Monochrome Symbols" ), InternalSettings::darkAuroraeMonochromeSymbols } } );
 
         // track ui changes
         connect( m_ui.titleAlignment, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()) );
@@ -118,7 +154,7 @@ namespace Breeze
         m_ui.drawBackgroundGradient->setChecked( m_internalSettings->drawBackgroundGradient() );
         m_ui.animationsEnabled->setChecked( m_internalSettings->animationsEnabled() );
         m_ui.animationsDuration->setValue( m_internalSettings->animationsDuration() );
-        m_ui.buttonStyle->setCurrentIndex ( m_internalSettings->buttonStyle() );
+        m_ui.buttonStyle->setCurrentIndex( m_ui.buttonStyle->findData( m_internalSettings->buttonStyle() ) );
         m_ui.opacitySpinBox->setValue( m_internalSettings->backgroundOpacity() );
         m_ui.gradientSpinBox->setValue( m_internalSettings->backgroundGradientIntensity() );
         m_ui.drawTitleBarSeparator->setChecked( m_internalSettings->drawTitleBarSeparator() );
@@ -173,7 +209,7 @@ namespace Breeze
         m_internalSettings->setDrawBackgroundGradient( m_ui.drawBackgroundGradient->isChecked() );
         m_internalSettings->setAnimationsEnabled( m_ui.animationsEnabled->isChecked() );
         m_internalSettings->setAnimationsDuration( m_ui.animationsDuration->value() );
-        m_internalSettings->setButtonStyle( m_ui.buttonStyle->currentIndex() );
+        m_internalSettings->setButtonStyle( m_ui.buttonStyle->currentData().toInt() );
         m_internalSettings->setBackgroundOpacity(m_ui.opacitySpinBox->value());
         m_internalSettings->setBackgroundGradientIntensity(m_ui.gradientSpinBox->value());
         m_internalSettings->setDrawTitleBarSeparator(m_ui.drawTitleBarSeparator->isChecked());
@@ -251,7 +287,7 @@ namespace Breeze
 
         m_ui.animationsEnabled->setChecked( m_internalSettings->animationsEnabled() );
         m_ui.animationsDuration->setValue( m_internalSettings->animationsDuration() );
-        m_ui.buttonStyle->setCurrentIndex( m_internalSettings->buttonStyle() );
+        m_ui.buttonStyle->setCurrentIndex( m_ui.buttonStyle->findData( m_internalSettings->buttonStyle() ) );
         m_ui.opacitySpinBox->setValue( m_internalSettings->backgroundOpacity() );
         m_ui.gradientSpinBox->setValue( m_internalSettings->backgroundGradientIntensity() );
 
@@ -294,7 +330,7 @@ namespace Breeze
         else if( m_ui.drawSizeGrip->isChecked() !=  m_internalSettings->drawSizeGrip() ) modified = true;
         else if( m_ui.opaqueTitleBar->isChecked() !=  m_internalSettings->opaqueTitleBar() ) modified = true;
         else if( m_ui.drawBackgroundGradient->isChecked() !=  m_internalSettings->drawBackgroundGradient() ) modified = true;
-        else if( m_ui.buttonStyle->currentIndex() != m_internalSettings->buttonStyle() ) modified = true;
+        else if( m_ui.buttonStyle->currentData().toInt() != m_internalSettings->buttonStyle() ) modified = true;
         else if( m_ui.opacitySpinBox->value() != m_internalSettings->backgroundOpacity() ) modified = true;
         else if( m_ui.gradientSpinBox->value() != m_internalSettings->backgroundGradientIntensity() ) modified = true;
         else if (m_ui.drawTitleBarSeparator->isChecked() != m_internalSettings->drawTitleBarSeparator()) modified = true;

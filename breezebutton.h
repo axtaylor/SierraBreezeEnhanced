@@ -116,6 +116,7 @@ namespace Breeze
         void drawIconGnome( QPainter *) const;
         void drawIconMacSierra( QPainter *) const;
         void drawIconMacDarkAurorae( QPainter *) const;
+        void drawIconMacGoldenGate( QPainter *) const;
         void drawIconSBEsierra( QPainter *) const;
         void drawIconSBEdarkAurorae( QPainter *) const;
         void drawIconSierraColorSymbols( QPainter *) const;

@@ -295,76 +295,9 @@
        </item>
        <item row="0" column="2">
         <widget class="QComboBox" name="buttonStyle">
-         <item>
-          <property name="text">
-           <string>Plasma</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Gnome</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>macOS Sierra</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>macOS Dark Aurorae</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>SBE Sierra</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>SBE Sierra Active</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>SBE Sierra Inactive</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>SBE Dark Aurorae</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>SBE Dark Aurorae Active</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>SBE Dark Aurorae Inactive</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Sierra Color Symbols</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Dark Aurorae Color Symbols</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Sierra Monochrome Symbols</string>
-          </property>
-         </item>
-         <item>
-          <property name="text">
-           <string>Dark Aurorae Monochrome Symbols</string>
-          </property>
-         </item>
+         <property name="maxVisibleItems">
+          <number>25</number>
+         </property>
         </widget>
        </item>
        <item row="7" column="2">

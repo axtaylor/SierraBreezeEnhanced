@@ -6,6 +6,7 @@
 #include <KPluginFactory>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QSpinBox>
@@ -95,6 +96,37 @@ private Q_SLOTS:
         module->save();
         module->load();
         QVERIFY(!top->isChecked() && !bottom->isChecked());
+    }
+
+    void buttonStyles()
+    {
+        auto result = KPluginFactory::instantiatePlugin<KCModule>(KPluginMetaData(QStringLiteral(KCM_PATH)));
+        QVERIFY2(result, qPrintable(result.errorString));
+        std::unique_ptr<KCModule> module(result.plugin);
+        module->load();
+        auto list = module->widget()->findChild<QComboBox *>("buttonStyle");
+        Breeze::InternalSettings settings;
+        const auto item = dynamic_cast<KCoreConfigSkeleton::ItemEnum *>(settings.findItem("ButtonStyle"));
+        QVERIFY(list && item);
+        // Every style in the schema must be listed in the panel and survive a save.
+        for (int style = 0; style < item->choices().size(); ++style) {
+            const int index = list->findData(style);
+            QVERIFY2(index >= 0, qPrintable(item->choices().at(style).name));
+            list->setCurrentIndex(index);
+            module->save();
+            module->load();
+            QCOMPARE(list->currentIndex(), index);
+            QVERIFY(!module->needsSave());
+            settings.load();
+            QCOMPARE(settings.buttonStyle(), style);
+        }
+        // The arrow keys skip category headers.
+        list->setCurrentIndex(list->findData(Breeze::InternalSettings::gnome));
+        QTest::keyClick(list, Qt::Key_Down);
+        QCOMPARE(list->currentData(), QVariant(int(Breeze::InternalSettings::macSierra)));
+        module->defaults();
+        QCOMPARE(list->currentData(), QVariant(int(Breeze::InternalSettings::macGoldenGateActive)));
+        module->save();
     }
 
 #ifdef DECORATION_PATH
@@ -249,6 +281,30 @@ private Q_SLOTS:
         settings.setShadowSize(Breeze::InternalSettings::ShadowNone);
         QVERIFY(reload());
         QVERIFY(!decoration->shadow());
+
+        // macOS Tahoe Active looks the same as SBE Sierra Active, with or without focus.
+        for (bool active : {true, false}) {
+            QVERIFY(setActive(active));
+            QCoreApplication::processEvents();
+            settings.setButtonStyle(Breeze::InternalSettings::sbeSierraActive);
+            QVERIFY(reload());
+            const auto sierra = render();
+            settings.setButtonStyle(Breeze::InternalSettings::plasma);
+            QVERIFY(reload());
+            QVERIFY(render() != sierra);
+            settings.setButtonStyle(Breeze::InternalSettings::macTahoeActive);
+            QVERIFY(reload());
+            QCOMPARE(render(), sierra);
+
+            // macOS Golden Gate only loses its colors without focus. The Active variant keeps them.
+            settings.setButtonStyle(Breeze::InternalSettings::macGoldenGateActive);
+            QVERIFY(reload());
+            const auto goldenGate = render();
+            QVERIFY(goldenGate != sierra);
+            settings.setButtonStyle(Breeze::InternalSettings::macGoldenGate);
+            QVERIFY(reload());
+            QCOMPARE(render() == goldenGate, active);
+        }
     }
 #endif
 

@@ -18,12 +18,13 @@ and a disabled session bus. The test run should have zero failures.
   and configuration filename.
 - `cornerSettings` exercises the corner, letter spacing and macOS button checkboxes, Apply, reload, Defaults and radius
   persistence. Resetting just the top checkbox must enable Apply.
+- `buttonStyles` checks that every button style is listed in the panel, survives
+  a save and that category headers cannot be selected.
 - `decorationPreview` loads the built decoration through KWin's private preview
   module. It checks painted pixels for left alignment and fractional width,
   edge-specific radii, maximization and a settings reload. It also switches the
   macOS button layout on and off and checks that shadows are only redrawn when
-  their settings change. Qt QML development
-  files enable this test. Install the KWin decoration preview module to run it.
+  their settings change. Install the KWin decoration preview module to run it.
   Check the verbose output for skips when validating a release.
 - `topCornerGeometry`, `frameGeometry` and `captionGeometry` check corner
   clipping, screen edges, fractional dimensions, button clearance and narrow

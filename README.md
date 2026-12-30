@@ -7,9 +7,47 @@ corners look when a window is tiled or maximized.
 ![Modern window style](screenshots/modern-window.png)
 
 
-![Active window buttons](screenshots/ActiveButtons.gif)
+## Appearance
 
-![Inactive window buttons](screenshots/InactiveButtons.gif)
+
+#### System
+
+| Plasma | Gnome |
+| :---: | :---: |
+| <img src="screenshots/buttons/plasma.png" width="240" alt="Plasma buttons"> | <img src="screenshots/buttons/gnome.png" width="240" alt="Gnome buttons"> |
+
+#### Golden Gate
+
+| macOS Golden Gate | macOS Golden Gate Active |
+| :---: | :---: |
+| <img src="screenshots/buttons/macGoldenGate.png" width="240" alt="macOS Golden Gate buttons"> | <img src="screenshots/buttons/macGoldenGateActive.png" width="240" alt="macOS Golden Gate Active buttons"> |
+
+#### Tahoe
+
+| macOS Tahoe | macOS Tahoe Active | macOS Tahoe Dark Aurorae |
+| :---: | :---: | :---: |
+| <img src="screenshots/buttons/macSierra.png" width="240" alt="macOS Tahoe buttons"> | <img src="screenshots/buttons/macTahoeActive.png" width="240" alt="macOS Tahoe Active buttons"> | <img src="screenshots/buttons/macDarkAurorae.png" width="240" alt="macOS Tahoe Dark Aurorae buttons"> |
+
+
+#### Sierra Breeze
+
+| SBE Sierra | SBE Sierra Active | SBE Sierra Inactive |
+| :---: | :---: | :---: |
+| <img src="screenshots/buttons/sbeSierra.png" width="240" alt="SBE Sierra buttons"> | <img src="screenshots/buttons/sbeSierraActive.png" width="240" alt="SBE Sierra Active buttons"> | <img src="screenshots/buttons/sbeSierraInactive.png" width="240" alt="SBE Sierra Inactive buttons"> |
+
+| SBE Dark Aurorae | SBE Dark Aurorae Active | SBE Dark Aurorae Inactive |
+| :---: | :---: | :---: |
+| <img src="screenshots/buttons/sbeDarkAurorae.png" width="240" alt="SBE Dark Aurorae buttons"> | <img src="screenshots/buttons/sbeDarkAuroraeActive.png" width="240" alt="SBE Dark Aurorae Active buttons"> | <img src="screenshots/buttons/sbeDarkAuroraeInactive.png" width="240" alt="SBE Dark Aurorae Inactive buttons"> |
+
+#### Symbols
+
+| Sierra Color Symbols | Dark Aurorae Color Symbols |
+| :---: | :---: |
+| <img src="screenshots/buttons/sierraColorSymbols.png" width="240" alt="Sierra Color Symbols buttons"> | <img src="screenshots/buttons/darkAuroraeColorSymbols.png" width="240" alt="Dark Aurorae Color Symbols buttons"> |
+
+| Sierra Monochrome Symbols | Dark Aurorae Monochrome Symbols |
+| :---: | :---: |
+| <img src="screenshots/buttons/sierraMonochromeSymbols.png" width="240" alt="Sierra Monochrome Symbols buttons"> | <img src="screenshots/buttons/darkAuroraeMonochromeSymbols.png" width="240" alt="Dark Aurorae Monochrome Symbols buttons"> |
 
 ## Install a prebuilt package
 

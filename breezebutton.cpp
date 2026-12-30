@@ -179,7 +179,7 @@ namespace Breeze
                 drawIconMacSierra( painter );
             else if ( d && d->internalSettings()->buttonStyle() == 3 )
                 drawIconMacDarkAurorae( painter );
-            else if ( d && ( d->internalSettings()->buttonStyle() == 4 || d->internalSettings()->buttonStyle() == 5 || d->internalSettings()->buttonStyle() == 6 ) )
+            else if ( d && ( d->internalSettings()->buttonStyle() == 4 || d->internalSettings()->buttonStyle() == 5 || d->internalSettings()->buttonStyle() == 6 || d->internalSettings()->buttonStyle() == InternalSettings::macTahoeActive ) )
                 drawIconSBEsierra( painter );
             else if ( d && ( d->internalSettings()->buttonStyle() == 7 || d->internalSettings()->buttonStyle() == 8 || d->internalSettings()->buttonStyle() == 9 ) )
                 drawIconSBEdarkAurorae( painter );
@@ -191,6 +191,8 @@ namespace Breeze
                 drawIconSierraMonochromeSymbols( painter );
             else if ( d && d->internalSettings()->buttonStyle() == 13 )
                 drawIconDarkAuroraeMonochromeSymbols( painter );
+            else if ( d && ( d->internalSettings()->buttonStyle() == InternalSettings::macGoldenGate || d->internalSettings()->buttonStyle() == InternalSettings::macGoldenGateActive ) )
+                drawIconMacGoldenGate( painter );
 
         }
 
@@ -1469,6 +1471,203 @@ namespace Breeze
     }
 
     //__________________________________________________________________
+    void Button::drawIconMacGoldenGate( QPainter *painter ) const
+    {
+
+        // the application menu looks the same in every style
+        if( type() == DecorationButtonType::ApplicationMenu )
+        {
+            drawIconMacSierra( painter );
+            return;
+        }
+
+        auto d = qobject_cast<Decoration*>( decoration() );
+        painter->setRenderHints( QPainter::Antialiasing );
+
+        // same coordinates as the other macOS styles: the button is centered on (9, 9)
+        painter->translate( geometry().topLeft() );
+        const qreal width( m_iconSize.width() );
+        qreal unit( qMax( (qreal)1.0, 20/width ) );
+        if ( d->internalSettings()->animationsEnabled() ) {
+          painter->scale( width/20, width/20 );
+          painter->translate( 1, 1 );
+        }
+        else {
+          painter->scale( 7./9.*width/20, 7./9.*width/20 );
+          painter->translate( 4, 4 );
+          unit *= 9./7.;
+        }
+
+        const bool darkTitleBar( qGray( d->titleBarColor().rgb() ) < 128 );
+        const bool colored( d->window()->isActive() || hovered() || d->internalSettings()->buttonStyle() == InternalSettings::macGoldenGateActive );
+
+        // colors at the top and bottom, and symbol. Lines are stroked, shapes are filled
+        QColor color;
+        QColor bottomColor;
+        QColor symbolColor;
+        QPainterPath lines;
+        QPainterPath shapes;
+        const auto addTriangle = [&shapes]( const QPointF& a, const QPointF& b, const QPointF& c )
+        { shapes.addPolygon( QPolygonF( { a, b, c, a } ) ); };
+
+        switch( type() )
+        {
+
+            case DecorationButtonType::Close:
+            color = darkTitleBar ? QColor(247, 88, 78) : QColor(252, 109, 98);
+            bottomColor = darkTitleBar ? QColor(240, 105, 98) : QColor(244, 140, 133);
+            symbolColor = QColor(145, 0, 0);
+            lines.moveTo( 5.8, 5.8 );
+            lines.lineTo( 12.2, 12.2 );
+            lines.moveTo( 5.8, 12.2 );
+            lines.lineTo( 12.2, 5.8 );
+            break;
+
+            case DecorationButtonType::Minimize:
+            color = darkTitleBar ? QColor(252, 180, 0) : QColor(251, 184, 38);
+            bottomColor = darkTitleBar ? QColor(254, 207, 50) : QColor(254, 211, 70);
+            symbolColor = QColor(170, 58, 0);
+            lines.moveTo( 5.2, 9 );
+            lines.lineTo( 12.8, 9 );
+            break;
+
+            case DecorationButtonType::Maximize:
+            color = darkTitleBar ? QColor(22, 190, 0) : QColor(90, 205, 42);
+            bottomColor = darkTitleBar ? QColor(82, 195, 62) : QColor(153, 218, 120);
+            symbolColor = QColor(40, 110, 0);
+            if( isChecked() )
+            {
+                addTriangle( { 8.2, 8.2 }, { 4, 8.2 }, { 8.2, 4 } );
+                addTriangle( { 9.8, 9.8 }, { 14, 9.8 }, { 9.8, 14 } );
+            }
+            else
+            {
+                addTriangle( { 5.7, 5.7 }, { 10.4, 5.7 }, { 5.7, 10.4 } );
+                addTriangle( { 12.3, 12.3 }, { 7.6, 12.3 }, { 12.3, 7.6 } );
+            }
+            break;
+
+            // macOS has no counterpart for the buttons below
+            case DecorationButtonType::OnAllDesktops:
+            color = QColor(125, 209, 200);
+            shapes.addEllipse( QRectF( 6, 6, 6, 6 ) );
+            break;
+
+            case DecorationButtonType::Shade:
+            color = QColor(204, 176, 213);
+            if( isChecked() )
+            {
+                lines.moveTo( 6, 12.5 );
+                lines.lineTo( 12, 12.5 );
+                addTriangle( { 9, 9.5 }, { 6, 5.5 }, { 12, 5.5 } );
+            }
+            else
+            {
+                lines.moveTo( 6, 5.5 );
+                lines.lineTo( 12, 5.5 );
+                addTriangle( { 9, 8.5 }, { 6, 12.5 }, { 12, 12.5 } );
+            }
+            break;
+
+            case DecorationButtonType::KeepBelow:
+            color = QColor(255, 137, 241);
+            addTriangle( { 9, 12 }, { 5, 6.5 }, { 13, 6.5 } );
+            break;
+
+            case DecorationButtonType::KeepAbove:
+            color = QColor(135, 206, 249);
+            addTriangle( { 9, 6 }, { 5, 11.5 }, { 13, 11.5 } );
+            break;
+
+            case DecorationButtonType::ContextHelp:
+            color = QColor(102, 156, 246);
+            lines.moveTo( 6, 6 );
+            lines.arcTo( QRectF( 5.5, 4, 7.5, 4.5 ), 180, -180 );
+            lines.cubicTo( QPointF( 11, 9 ), QPointF( 9, 6 ), QPointF( 9, 10 ) );
+            lines.moveTo( 9, 13 );
+            lines.lineTo( 9, 13.01 );
+            break;
+
+            default: return;
+        }
+
+        if( !symbolColor.isValid() ) symbolColor = color.darker( 280 );
+        if( !bottomColor.isValid() ) bottomColor = KColorUtils::mix( color, Qt::white, 0.25 );
+        if( isPressed() )
+        {
+            color = color.darker( 120 );
+            bottomColor = bottomColor.darker( 120 );
+        }
+
+        // glass body. It gets paler towards the bottom, and is almost clear in unfocused windows
+        const auto withAlpha = []( QColor c, qreal alpha ) { c.setAlphaF( alpha ); return c; };
+        const QPointF center( 9, 9 );
+        const qreal rimWidth( 0.6*unit );
+        const qreal rimRadius( buttonRadius() );
+        const qreal radius( rimRadius + rimWidth/2 );
+        QLinearGradient body( 0, 9 - radius, 0, 9 + radius );
+        if( colored )
+        {
+            body.setColorAt( 0.1, color );
+            body.setColorAt( 0.9, bottomColor );
+        }
+        else
+        {
+            body.setColorAt( 0, withAlpha( darkTitleBar ? Qt::white : Qt::black, darkTitleBar ? 0.2 : 0.04 ) );
+            body.setColorAt( 1, withAlpha( darkTitleBar ? Qt::white : Qt::black, darkTitleBar ? 0.14 : 0.02 ) );
+        }
+
+        painter->setPen( Qt::NoPen );
+        if( colored && !darkTitleBar )
+        {
+            // colored light falling on the title bar
+            painter->setBrush( withAlpha( color, 0.2 ) );
+            painter->drawEllipse( center + QPointF( 0, 1 ), radius - 0.5, radius - 0.5 );
+        }
+        painter->setBrush( body );
+        painter->drawEllipse( center, radius, radius );
+
+        // rim. It is shaded at the sides on light title bars, and lit from above and below on dark ones
+        QLinearGradient rim;
+        if( darkTitleBar )
+        {
+            rim = QLinearGradient( 0, 9 - radius, 0, 9 + radius );
+            rim.setColorAt( 0, withAlpha( Qt::white, 0.65 ) );
+            rim.setColorAt( 0.3, withAlpha( Qt::white, 0.05 ) );
+            rim.setColorAt( 0.7, withAlpha( Qt::white, 0.05 ) );
+            rim.setColorAt( 1, withAlpha( Qt::white, 0.4 ) );
+        }
+        else
+        {
+            const QColor shade( colored ? symbolColor : QColor( Qt::black ) );
+            const qreal strength( colored ? 0.8 : 0.35 );
+            rim = QLinearGradient( 9 - radius, 0, 9 + radius, 0 );
+            rim.setColorAt( 0, withAlpha( shade, strength ) );
+            rim.setColorAt( 0.3, withAlpha( shade, 0.2*strength ) );
+            rim.setColorAt( 0.7, withAlpha( shade, 0.2*strength ) );
+            rim.setColorAt( 1, withAlpha( shade, strength ) );
+        }
+        painter->setBrush( Qt::NoBrush );
+        painter->setPen( QPen( QBrush( rim ), rimWidth ) );
+        painter->drawEllipse( center, rimRadius, rimRadius );
+
+        // symbol
+        if( hovered() || ( isChecked() && type() != DecorationButtonType::Maximize ) )
+        {
+            if( d->internalSettings()->systemForegroundColor() ) symbolColor = this->fontColor();
+            else if( !colored ) symbolColor = darkTitleBar ? QColor(250, 251, 252) : QColor(34, 45, 50);
+            // the symbol grows with the button
+            painter->translate( center );
+            painter->scale( rimRadius/9, rimRadius/9 );
+            painter->translate( -center );
+            painter->strokePath( lines, QPen( symbolColor, 2*unit, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin ) );
+            painter->setBrush( symbolColor );
+            painter->setPen( QPen( symbolColor, 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin ) );
+            painter->drawPath( shapes );
+        }
+    }
+
+    //__________________________________________________________________
     void Button::drawIconSBEsierra( QPainter *painter ) const
     {
 
@@ -1493,7 +1692,7 @@ namespace Breeze
         }
 
         bool inactiveWindow( d && !d->window()->isActive() );
-        bool useActiveButtonStyle( d && d->internalSettings()->buttonStyle() == 5 );
+        bool useActiveButtonStyle( d && ( d->internalSettings()->buttonStyle() == 5 || d->internalSettings()->buttonStyle() == InternalSettings::macTahoeActive ) );
         bool useInactiveButtonStyle( d && d->internalSettings()->buttonStyle() == 6 );
         bool isMatchTitleBarColor( d && d->internalSettings()->matchColorForTitleBar() );
 

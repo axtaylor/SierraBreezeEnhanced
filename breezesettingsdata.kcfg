@@ -125,8 +125,11 @@
         <choice name="darkAuroraeColorSymbols" />
         <choice name="sierraMonochromeSymbols" />
         <choice name="darkAuroraeMonochromeSymbols" />
+        <choice name="macTahoeActive" />
+        <choice name="macGoldenGate" />
+        <choice name="macGoldenGateActive" />
       </choices>
-      <default>sbeSierraActive</default>
+      <default>macGoldenGateActive</default>
     </entry>
 
     <entry name="ButtonSpacing" type = "Int">
