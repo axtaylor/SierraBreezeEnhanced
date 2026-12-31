@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(sierrabreezeenhanced)
-set(PROJECT_VERSION "3.0.0")
+set(PROJECT_VERSION "3.1.0")
 set(PROJECT_VERSION_MAJOR 0)
 
 include(WriteBasicConfigVersionFile)

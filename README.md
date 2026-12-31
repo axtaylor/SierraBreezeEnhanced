@@ -140,22 +140,19 @@ apk add build-base cmake extra-cmake-modules gettext-dev libxcb-dev \
 
 ### Build and activate
 
-Run the first two commands as your normal user. The final command installs the
-decoration, shared library and settings panel system-wide. On Alpine, use
-`doas` in place of `sudo`.
+
+```sh
+chmod +x ./install.sh
+./install.sh
+```
+
+Or alternatively,
 
 ```sh
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
 cmake --build build/release --parallel 3
 sudo cmake --install build/release
-```
-
-Or alternatively,
-
-```sh
-chmod +x ./install.sh
-./install.sh
 ```
 
 Open **System Settings → Colors & Themes → Window Decorations**, select
@@ -202,22 +199,18 @@ limits a rule to modal windows.
 
 ## Uninstall
 
-Select another decoration and click **Apply**. From the same checkout you
-built, run the uninstall target using the original build directory.
-
-```sh
-sudo cmake --build build/release --target uninstall
-```
-
-Or alternatively
-
 ```sh
 chmod +x ./uninstall.sh
 ./uninstall.sh
 ```
 
-Keep the build directory until uninstall completes. Your personal settings
-remain in `~/.config/sierrabreezeenhancedrc`.
+Or alternatively,
+
+```sh
+sudo cmake --build build/release --target uninstall
+```
+
+Configuration settings remain in `~/.config/sierrabreezeenhancedrc`.
 
 ## License and credits
 
