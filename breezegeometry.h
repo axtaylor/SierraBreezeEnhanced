@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QFont>
+#include <QFontMetricsF>
 #include <QPainterPath>
 
 namespace Breeze
@@ -62,12 +63,23 @@ namespace Breeze
         return QRectF(frame.topLeft(), QSizeF(frame.width(), height));
     }
 
-    inline QFont titleFont(QFont font, bool fractionalSpacing)
+    inline QFont titleFont(QFont font, const QString &custom, bool fractionalSpacing)
     {
+        // An unreadable custom font leaves the system font unchanged.
+        if (!custom.isEmpty())
+            font.fromString(custom);
         // Keep vertical hinting and let Qt shape the text with fractional horizontal advances.
         if (fractionalSpacing)
             font.setHintingPreference(QFont::PreferVerticalHinting);
         return font;
+    }
+
+    inline qreal capitalShift(const QFontMetricsF &metrics)
+    {
+        // Fonts reserve uneven space above and below their letters. This moves a centered line so its capitals are centered.
+        const qreal capital = metrics.capHeight();
+        // Some fonts declare no capital height.
+        return capital > 0 ? (capital + metrics.descent() - metrics.ascent()) / 2 : 0;
     }
 
     inline QRectF captionBounds(QRectF area, const QRectF &leftButtons, const QRectF &rightButtons,

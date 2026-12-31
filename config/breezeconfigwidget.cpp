@@ -25,6 +25,7 @@
 
 #include "breezeconfigwidget.h"
 #include "breezeexceptionlist.h"
+#include "breezegeometry.h"
 #include "breezesettings.h"
 #include "config-breeze.h"
 
@@ -33,6 +34,7 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QFontDatabase>
 #include <QStandardItemModel>
 
 namespace Breeze
@@ -90,6 +92,14 @@ namespace Breeze
         connect( m_ui.titleAlignment, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()) );
         connect(m_ui.macOsButtonLayout, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
         connect(m_ui.fractionalTitleSpacing, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
+        connect( m_ui.titleBarFont, &KFontRequester::fontSelected, this, [this]() {
+            m_ui.systemTitleBarFont->setChecked( false );
+            updateChanged();
+        } );
+        connect( m_ui.systemTitleBarFont, &QAbstractButton::clicked, this, [this]( bool checked ) {
+            if( checked ) setTitleBarFont( QString() );
+            updateChanged();
+        } );
         connect( m_ui.buttonSize, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()) );
         connect( m_ui.buttonSpacing, QOverload<int>::of(&QSpinBox::valueChanged), [this](int /*i*/){updateChanged();} );
         connect( m_ui.buttonPadding, SIGNAL(valueChanged(int)), SLOT(updateChanged()) );
@@ -140,6 +150,7 @@ namespace Breeze
         m_ui.titleAlignment->setCurrentIndex( m_internalSettings->titleAlignment() );
         m_ui.macOsButtonLayout->setChecked(m_internalSettings->macOsButtonLayout());
         m_ui.fractionalTitleSpacing->setChecked(m_internalSettings->fractionalTitleSpacing());
+        setTitleBarFont( m_internalSettings->titleBarFont() );
         m_ui.buttonSize->setCurrentIndex( m_internalSettings->buttonSize() );
         m_ui.buttonSpacing->setValue( m_internalSettings->buttonSpacing() );
         m_ui.buttonPadding->setValue( m_internalSettings->buttonPadding() );
@@ -195,6 +206,7 @@ namespace Breeze
         m_internalSettings->setTitleAlignment( m_ui.titleAlignment->currentIndex() );
         m_internalSettings->setMacOsButtonLayout(m_ui.macOsButtonLayout->isChecked());
         m_internalSettings->setFractionalTitleSpacing(m_ui.fractionalTitleSpacing->isChecked());
+        m_internalSettings->setTitleBarFont( titleBarFont() );
         m_internalSettings->setButtonSize( m_ui.buttonSize->currentIndex() );
         m_internalSettings->setButtonSpacing( m_ui.buttonSpacing->value() );
         m_internalSettings->setButtonPadding( m_ui.buttonPadding->value() );
@@ -268,6 +280,7 @@ namespace Breeze
         m_ui.titleAlignment->setCurrentIndex( m_internalSettings->titleAlignment() );
         m_ui.macOsButtonLayout->setChecked(m_internalSettings->macOsButtonLayout());
         m_ui.fractionalTitleSpacing->setChecked(m_internalSettings->fractionalTitleSpacing());
+        setTitleBarFont( m_internalSettings->titleBarFont() );
         m_ui.buttonSize->setCurrentIndex( m_internalSettings->buttonSize() );
         m_ui.buttonSpacing->setValue( m_internalSettings->buttonSpacing() );
         m_ui.buttonPadding->setValue( m_internalSettings->buttonPadding() );
@@ -306,6 +319,17 @@ namespace Breeze
     }
 
     //_______________________________________________
+    void ConfigWidget::setTitleBarFont( const QString& font )
+    {
+        m_ui.titleBarFont->setFont( titleFont( QFontDatabase::systemFont( QFontDatabase::TitleFont ), font, false ) );
+        m_ui.systemTitleBarFont->setChecked( font.isEmpty() );
+    }
+
+    //_______________________________________________
+    QString ConfigWidget::titleBarFont() const
+    { return m_ui.systemTitleBarFont->isChecked() ? QString() : m_ui.titleBarFont->font().toString(); }
+
+    //_______________________________________________
     void ConfigWidget::updateChanged()
     {
 
@@ -318,6 +342,7 @@ namespace Breeze
         if( m_ui.titleAlignment->currentIndex() != m_internalSettings->titleAlignment() ) modified = true;
         else if (m_ui.macOsButtonLayout->isChecked() != m_internalSettings->macOsButtonLayout()) modified = true;
         else if (m_ui.fractionalTitleSpacing->isChecked() != m_internalSettings->fractionalTitleSpacing()) modified = true;
+        else if( titleBarFont() != m_internalSettings->titleBarFont() ) modified = true;
         else if( m_ui.buttonSize->currentIndex() != m_internalSettings->buttonSize() ) modified = true;
         else if( m_ui.buttonSpacing->value() != m_internalSettings->buttonSpacing() ) modified = true;
         else if ( m_ui.buttonPadding->value() != m_internalSettings->buttonPadding() ) modified = true;

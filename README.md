@@ -140,9 +140,13 @@ apk add build-base cmake extra-cmake-modules gettext-dev libxcb-dev \
 
 ### Build and activate
 
-Run the first two commands as your normal user. The final command installs the
-decoration, shared library and settings panel system-wide. On Alpine, use
-`doas` in place of `sudo`.
+
+```sh
+chmod +x ./install.sh
+./install.sh
+```
+
+Or alternatively,
 
 ```sh
 cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
@@ -172,12 +176,16 @@ show it more than others. **macOS buttons on the left** shows Close, Minimize an
 Maximize on the left and ignores Plasma's **Titlebar Buttons** layout, including
 any extra buttons, until you turn it off.
 
+Window titles use Plasma's window title font. To use another one, pick it under
+**Title font**. Turn on **Use Plasma's window title font** to go back. Button
+size still follows Plasma's font.
+
 The **General** tab also controls title alignment, button style and spacing,
 the title bar gradient and opacity. Use **Window-Specific Overrides** to match
 a window title or class with a regular expression. **Only for modal dialogs**
 limits a rule to modal windows.
 
-![Sierra Breeze Enhanced default settings](screenshots/SBE_settings.png)
+![Sierra Breeze Enhanced settings](screenshots/SBE_settings.png)
 
 ## Troubleshooting
 
@@ -191,15 +199,18 @@ limits a rule to modal windows.
 
 ## Uninstall
 
-Select another decoration and click **Apply**. From the same checkout you
-built, run the uninstall target using the original build directory.
+```sh
+chmod +x ./uninstall.sh
+./uninstall.sh
+```
+
+Or alternatively,
 
 ```sh
 sudo cmake --build build/release --target uninstall
 ```
 
-Keep the build directory until uninstall completes. Your personal settings
-remain in `~/.config/sierrabreezeenhancedrc`.
+Configuration settings remain in `~/.config/sierrabreezeenhancedrc`.
 
 ## License and credits
 

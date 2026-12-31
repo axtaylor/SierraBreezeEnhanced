@@ -1,3 +1,15 @@
+V3.1.0
+----------
+
+* Added a title font option, with a font dialog. (#94)
+* The title bar height now comes from the button size and padding. The title font only makes it taller when the text does not fit.
+* Button padding above and below the buttons now scales with the font size, like the padding at the sides.
+* Centered window titles on their capital letters, so they line up with the buttons across fonts.
+* Changed the default settings: titles centered across the full width, 10 px corner radius and 2 px horizontal offset.
+
+* The install and uninstall scripts now run the same commands as the README and share its build folder, so either can undo the other.
+* Added missing null pointer checks to the button drawing code. (#159, thanks @psilig for the PR)
+
 V3.0.0
 ----------
 

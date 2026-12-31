@@ -3,6 +3,7 @@
 #include "config-breeze.h"
 
 #include <KCModule>
+#include <KFontRequester>
 #include <KPluginFactory>
 #include <QApplication>
 #include <QCheckBox>
@@ -73,7 +74,10 @@ private Q_SLOTS:
             QVERIFY(!option->isChecked() && !module->needsSave());
         }
         QVERIFY(!top->isChecked() && !bottom->isChecked());
-        QCOMPARE(radius->value(), 12);
+        QCOMPARE(radius->value(), 10);
+        QCOMPARE(module->widget()->findChild<QSpinBox *>("hOffset")->value(), 2);
+        QCOMPARE(module->widget()->findChild<QComboBox *>("titleAlignment")->currentIndex(),
+                 int(Breeze::InternalSettings::AlignCenterFullWidth));
         top->click();
         QVERIFY(module->needsSave());
         module->save();
@@ -98,6 +102,48 @@ private Q_SLOTS:
         module->save();
         module->load();
         QVERIFY(!top->isChecked() && !bottom->isChecked());
+    }
+
+    void titleFontSetting()
+    {
+        auto result = KPluginFactory::instantiatePlugin<KCModule>(KPluginMetaData(QStringLiteral(KCM_PATH)));
+        QVERIFY2(result, qPrintable(result.errorString));
+        std::unique_ptr<KCModule> module(result.plugin);
+        module->load();
+        auto picker = module->widget()->findChild<KFontRequester *>("titleBarFont");
+        auto system = module->widget()->findChild<QCheckBox *>("systemTitleBarFont");
+        QVERIFY(picker && system);
+        const auto saved = []() {
+            Breeze::InternalSettings settings;
+            settings.load();
+            return settings.titleBarFont();
+        };
+        QVERIFY(system->isChecked() && !module->needsSave());
+        const QFont plasma = picker->font();
+        QFont custom = plasma;
+        custom.setPointSize(plasma.pointSize() + 7);
+
+        // Choosing a font stops following Plasma. The checkbox and Defaults both go back to it.
+        for (bool defaults : {false, true}) {
+            picker->setFont(custom);
+            Q_EMIT picker->fontSelected(custom);
+            QVERIFY(!system->isChecked() && module->needsSave());
+            module->save();
+            module->load();
+            QCOMPARE(saved(), custom.toString());
+            QCOMPARE(picker->font().toString(), custom.toString());
+            QVERIFY(!system->isChecked() && !module->needsSave());
+            if (defaults)
+                module->defaults();
+            else
+                system->click();
+            QVERIFY(system->isChecked() && module->needsSave());
+            QCOMPARE(picker->font(), plasma);
+            module->save();
+            module->load();
+            QVERIFY(saved().isEmpty());
+            QVERIFY(system->isChecked() && !module->needsSave());
+        }
     }
 
     void buttonStyles()
@@ -335,6 +381,65 @@ private Q_SLOTS:
             QCOMPARE(render(), idle);
         }
 
+        // The buttons and their padding set the title bar height. A title font only grows it when its text does not fit.
+        const auto plasmaTitle = render();
+        const auto plasmaTop = decoration->borderTop();
+        const qreal buttonSize = decoration->findChildren<Group *>().last()->buttons().first()->geometry().width();
+        const qreal room = buttonSize + plasma->smallSpacing() * settings.buttonPadding();
+        const qreal margins = 2 * plasma->smallSpacing();
+        QFont title = plasma->font();
+        QSet<bool> covered;
+        for (int size = 8; size <= 40; ++size) {
+            title.setPixelSize(size);
+            settings.setTitleBarFont(title.toString());
+            QVERIFY(reload());
+            QCoreApplication::processEvents();
+            const qreal line = QFontMetrics(title).height();
+            QCOMPARE(decoration->borderTop(), qMax(room, line) + margins);
+            covered.insert(line > room);
+        }
+        QCOMPARE(covered.size(), 2);
+        settings.setTitleBarFont(QString());
+        QVERIFY(reload());
+        QCoreApplication::processEvents();
+        QCOMPARE(decoration->borderTop(), plasmaTop);
+        QCOMPARE(render(), plasmaTitle);
+
+        // Capitals line up with the buttons, whatever space the font reserves around its letters.
+        QVERIFY(setActive(true));
+        for (const auto &family : {plasma->font().family(), QStringLiteral("Noto Sans"), QStringLiteral("Open Sans")}) {
+            title.setFamily(family);
+            for (int size = 10; size <= 16; ++size) {
+                title.setPixelSize(size);
+                if (QFontMetrics(title).height() > room)
+                    continue;
+                settings.setTitleBarFont(title.toString());
+                QVERIFY(reload());
+                QCoreApplication::processEvents();
+                QVERIFY(client->setProperty("caption", QString()));
+                const auto untitled = render();
+                QVERIFY(client->setProperty("caption", QStringLiteral("H")));
+                const auto titled = render();
+                int top = -1;
+                int bottom = -1;
+                for (int y = 0; y < decoration->borderTop(); ++y) {
+                    for (int x = 0; x < titled.width(); ++x) {
+                        if (qAbs(qGray(titled.pixel(x, y)) - qGray(untitled.pixel(x, y))) > 64) {
+                            top = top < 0 ? y : top;
+                            bottom = y + 1;
+                            break;
+                        }
+                    }
+                }
+                QVERIFY(top >= 0);
+                const auto closeButton = decoration->findChildren<Group *>().last()->buttons().last()->geometry();
+                const qreal offset = (top + bottom) / 2. - (closeButton.top() + buttonSize / 2);
+                QVERIFY2(qAbs(offset) <= 0.5, qPrintable(QStringLiteral("%1 %2px is off by %3").arg(family).arg(size).arg(offset)));
+            }
+        }
+        settings.setTitleBarFont(QString());
+        QVERIFY(reload());
+
         // KWin applies new borders some time after a reload. The layout must match once it does.
         QVERIFY(client->setProperty("maximizedHorizontally", false));
         QVERIFY(client->setProperty("maximizedVertically", false));
@@ -346,6 +451,9 @@ private Q_SLOTS:
         QCOMPARE(decoration->borderTop(), oldTop);
         decoration->apply(decoration->nextState());
         QVERIFY(decoration->borderTop() > oldTop);
+        // With the default offset, the corner button is as far from the top as from the side.
+        const auto corner = decoration->findChildren<Group *>().last()->buttons().last()->geometry();
+        QCOMPARE(corner.top(), decoration->size().width() - corner.right());
         const auto applied = render();
         const auto appliedTitleBar = decoration->titleBar();
         QVERIFY(reload());
@@ -400,8 +508,11 @@ private Q_SLOTS:
     {
         QFont font(QStringLiteral("SF Pro Text"), 10);
         font.setHintingPreference(QFont::PreferFullHinting);
-        QCOMPARE(Breeze::titleFont(font, false), font);
-        const auto adjusted = Breeze::titleFont(font, true);
+        QCOMPARE(Breeze::titleFont(font, {}, false), font);
+        const QFont custom(QStringLiteral("Noto Sans"), 14);
+        QCOMPARE(Breeze::titleFont(font, custom.toString(), false).toString(), custom.toString());
+        QCOMPARE(Breeze::titleFont(font, QStringLiteral(",broken"), false), font);
+        const auto adjusted = Breeze::titleFont(font, {}, true);
         QCOMPARE(adjusted.hintingPreference(), QFont::PreferVerticalHinting);
         QCOMPARE(adjusted.kerning(), font.kerning());
         QCOMPARE(adjusted.letterSpacing(), font.letterSpacing());

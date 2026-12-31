@@ -1,7 +1,7 @@
 # Testing Sierra Breeze Enhanced
 
-Use a separate build directory. The install script recreates `build/`, installs
-system-wide and disables tests. These commands need the normal build dependencies
+Use a separate build directory. The install script builds in `build/release`,
+installs system-wide and leaves tests off. These commands need the normal build dependencies
 and Qt 6 Test. They run without installation or a running KWin session.
 
 ```sh
@@ -16,15 +16,20 @@ and a disabled session bus. The test run should have zero failures.
 
 - `projectIdentity` checks the decoration name, settings panel ID, default theme
   and configuration filename.
-- `cornerSettings` exercises the corner, letter spacing and macOS button checkboxes, Apply, reload, Defaults and radius
+- `cornerSettings` checks the default radius, offset and title alignment. It exercises the corner, letter spacing and macOS button checkboxes, Apply, reload, Defaults and radius
   persistence. Resetting just the top checkbox must enable Apply.
+- `titleFontSetting` picks a title font, saves and reloads it, then returns to
+  Plasma's font with the checkbox and with Defaults.
 - `buttonStyles` checks that every button style is listed in the panel, survives
   a save and that category headers cannot be selected.
 - `decorationPreview` loads the built decoration through KWin's private preview
   module. It checks painted pixels for left alignment and fractional width,
   edge-specific radii, maximization and a settings reload. It also switches the
   macOS button layout on and off and checks that shadows are only redrawn when
-  their settings change. It also delays new borders, as KWin does, and checks
+  their settings change. A title font must only grow the title bar when its
+  text does not fit, and clearing it must restore the original. Capital letters must
+  line up with the buttons in several fonts and sizes, and the corner button must be as
+  far from the top as from the side. It also delays new borders, as KWin does, and checks
   that the layout follows them. Simulated pointer events check unison hovering.
   Install the KWin decoration preview module to run it.
   Check the verbose output for skips when validating a release.
@@ -32,7 +37,7 @@ and a disabled session bus. The test run should have zero failures.
   clipping, screen edges, fractional dimensions, button clearance and narrow
   titles without requiring the preview module.
 - `titleFontSpacing` checks that the letter spacing option yields fractional
-  letter widths.
+  letter widths, and that a custom font is applied and an unreadable one ignored.
 - `dialogOnlyRule` and `exceptionRoundTrip` check modal matching, invalid and
   disabled expressions, foreground overrides, legacy rules and deletion.
 - `topCornerCost` times construction of a single rounded title path. To compare

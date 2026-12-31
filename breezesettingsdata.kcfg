@@ -85,7 +85,7 @@
           <choice name="AlignCenterFullWidth" />
           <choice name="AlignRight" />
       </choices>
-      <default>AlignCenter</default>
+      <default>AlignCenterFullWidth</default>
     </entry>
 
     <entry name="FractionalTitleSpacing" type="Bool">
@@ -141,7 +141,7 @@
     </entry>
 
     <entry name="hOffset" type = "Int">
-      <default>0</default>
+      <default>2</default>
     </entry>
 
     <!-- hide title bar -->
@@ -177,7 +177,7 @@
 
     <!-- corner radius -->
     <entry name="CornerRadius" type = "Int">
-      <default>12</default>
+      <default>10</default>
     </entry>
 
     <entry name="RoundedTopCornersWhenMaximized" type="Bool">
@@ -225,6 +225,7 @@
       <default>-1</default>
     </entry>
 
+    <!-- title font. Empty follows Plasma's window title font -->
     <entry name="TitleBarFont" type = "String"/>
 
     <!-- animations -->
