@@ -28,7 +28,8 @@ and a disabled session bus. The test run should have zero failures.
   macOS button layout on and off and checks that shadows are only redrawn when
   their settings change. A title font must only grow the title bar when its
   text does not fit, and clearing it must restore the original. Capital letters must
-  line up with the buttons in several fonts and sizes. It also delays new borders, as KWin does, and checks
+  line up with the buttons in several fonts and sizes, and the corner button must be as
+  far from the top as from the side. It also delays new borders, as KWin does, and checks
   that the layout follows them. Simulated pointer events check unison hovering.
   Install the KWin decoration preview module to run it.
   Check the verbose output for skips when validating a release.

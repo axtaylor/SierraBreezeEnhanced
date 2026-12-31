@@ -385,7 +385,7 @@ private Q_SLOTS:
         const auto plasmaTitle = render();
         const auto plasmaTop = decoration->borderTop();
         const qreal buttonSize = decoration->findChildren<Group *>().last()->buttons().first()->geometry().width();
-        const qreal room = buttonSize + 2 * settings.buttonPadding();
+        const qreal room = buttonSize + plasma->smallSpacing() * settings.buttonPadding();
         const qreal margins = 2 * plasma->smallSpacing();
         QFont title = plasma->font();
         QSet<bool> covered;
@@ -451,6 +451,9 @@ private Q_SLOTS:
         QCOMPARE(decoration->borderTop(), oldTop);
         decoration->apply(decoration->nextState());
         QVERIFY(decoration->borderTop() > oldTop);
+        // With the default offset, the corner button is as far from the top as from the side.
+        const auto corner = decoration->findChildren<Group *>().last()->buttons().last()->geometry();
+        QCOMPARE(corner.top(), decoration->size().width() - corner.right());
         const auto applied = render();
         const auto appliedTitleBar = decoration->titleBar();
         QVERIFY(reload());

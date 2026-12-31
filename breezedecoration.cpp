@@ -652,7 +652,8 @@ namespace Breeze
 
             QFontMetrics fm(titleFont(s->font(), m_internalSettings->titleBarFont(), m_internalSettings->fractionalTitleSpacing()));
             // The text may use the button padding, so the title font only resizes the bar when it does not fit.
-            top = qMax(fm.height(), buttonHeight() + 2 * m_internalSettings->buttonPadding());
+            // The padding scales with the font like the side margin in updateButtonsGeometry().
+            top = qMax(fm.height(), buttonHeight() + s->smallSpacing() * m_internalSettings->buttonPadding());
 
             // margins above and below
             top += s->smallSpacing() * (Metrics::TitleBar_TopMargin + Metrics::TitleBar_BottomMargin);
