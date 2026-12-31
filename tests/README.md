@@ -1,7 +1,7 @@
 # Testing Sierra Breeze Enhanced
 
-Use a separate build directory. The install script recreates `build/`, installs
-system-wide and disables tests. These commands need the normal build dependencies
+Use a separate build directory. The install script builds in `build/release`,
+installs system-wide and leaves tests off. These commands need the normal build dependencies
 and Qt 6 Test. They run without installation or a running KWin session.
 
 ```sh

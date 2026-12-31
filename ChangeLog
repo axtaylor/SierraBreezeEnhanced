@@ -7,6 +7,9 @@ V3.1.0
 * Centered window titles on their capital letters, so they line up with the buttons across fonts.
 * Changed the default settings: titles centered across the full width, 10 px corner radius and 2 px horizontal offset.
 
+* The install and uninstall scripts now run the same commands as the README and share its build folder, so either can undo the other.
+* Added missing null pointer checks to the button drawing code. (#159, thanks @psilig for the PR)
+
 V3.0.0
 ----------
 

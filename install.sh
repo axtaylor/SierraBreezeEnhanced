@@ -1,16 +1,9 @@
 #!/bin/sh
-#
-# - Recreate build
-# - Build
-# - Install
+# Runs the same steps as "Build and activate" in README.md.
+set -e
+cd "$(dirname "$0")"
 
-ORIGINAL_DIR=$(pwd)
-
-rm -rf build
-mkdir build
-cd build
-cmake .. -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
-make
-sudo make install
-
-cd $ORIGINAL_DIR
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
+cmake --build build/release --parallel 3
+sudo cmake --install build/release

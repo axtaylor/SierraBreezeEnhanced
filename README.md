@@ -185,7 +185,7 @@ the title bar gradient and opacity. Use **Window-Specific Overrides** to match
 a window title or class with a regular expression. **Only for modal dialogs**
 limits a rule to modal windows.
 
-![Sierra Breeze Enhanced default settings](screenshots/SBE_settings.png)
+![Sierra Breeze Enhanced settings](screenshots/SBE_settings.png)
 
 ## Troubleshooting
 
