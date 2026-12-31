@@ -33,21 +33,21 @@
        <string>General</string>
       </attribute>
       <layout class="QGridLayout" name="gridLayout_4">
-       <item row="8" column="1" colspan="4">
+       <item row="9" column="1" colspan="4">
         <widget class="QCheckBox" name="roundedBottomCorners">
          <property name="text">
           <string>Round bottom corners of windows with no borders</string>
          </property>
         </widget>
        </item>
-       <item row="9" column="1" colspan="4">
+       <item row="10" column="1" colspan="4">
         <widget class="QCheckBox" name="roundedTopCornersWhenMaximized">
          <property name="text">
           <string>Round top corners of maximized windows</string>
          </property>
         </widget>
        </item>
-       <item row="10" column="1" colspan="4">
+       <item row="11" column="1" colspan="4">
         <widget class="QCheckBox" name="unisonHovering">
          <property name="text">
           <string>Unison hovering</string>
@@ -67,14 +67,14 @@
          </property>
         </widget>
        </item>
-       <item row="13" column="1" colspan="4">
+       <item row="14" column="1" colspan="4">
         <widget class="QCheckBox" name="drawBorderOnMaximizedWindows">
          <property name="text">
           <string>Allow resizing maximized windows from window edges</string>
          </property>
         </widget>
        </item>
-       <item row="3" column="1">
+       <item row="4" column="1">
         <widget class="QLabel" name="buttonSpacingLabel">
          <property name="text">
           <string>Button spacing:</string>
@@ -84,14 +84,14 @@
          </property>
         </widget>
        </item>
-       <item row="7" column="1">
+       <item row="8" column="1">
         <widget class="QLabel" name="cornerRadiusLabel">
          <property name="text">
           <string>Corner radius:</string>
          </property>
         </widget>
        </item>
-       <item row="2" column="1" alignment="Qt::AlignLeft">
+       <item row="3" column="1" alignment="Qt::AlignLeft">
         <widget class="QLabel" name="label_4">
          <property name="text">
           <string>B&amp;utton size:</string>
@@ -148,7 +148,7 @@
          </property>
         </widget>
        </item>
-       <item row="3" column="2">
+       <item row="4" column="2">
         <widget class="QSpinBox" name="buttonSpacing">
          <property name="suffix">
           <string> px</string>
@@ -171,7 +171,7 @@
          </property>
         </widget>
        </item>
-       <item row="4" column="1" alignment="Qt::AlignLeft">
+       <item row="5" column="1" alignment="Qt::AlignLeft">
         <widget class="QLabel" name="buttonPaddingLabel">
          <property name="text">
           <string>Button padding:</string>
@@ -184,7 +184,7 @@
          </property>
         </widget>
        </item>
-       <item row="5" column="1" alignment="Qt::AlignLeft">
+       <item row="6" column="1" alignment="Qt::AlignLeft">
          <widget class="QLabel" name="hOffsetLabel">
            <property name="text">
              <string>Horizontal offset:</string>
@@ -197,7 +197,7 @@
            </property>
          </widget>
        </item>
-       <item row="2" column="2">
+       <item row="3" column="2">
         <widget class="QComboBox" name="buttonSize">
          <item>
           <property name="text">
@@ -226,7 +226,7 @@
          </item>
         </widget>
        </item>
-       <item row="6" column="1" alignment="Qt::AlignLeft">
+       <item row="7" column="1" alignment="Qt::AlignLeft">
         <widget class="QLabel" name="label_14">
          <property name="text">
           <string>Hide window title bar:</string>
@@ -269,7 +269,33 @@
          </property>
         </widget>
        </item>
-       <item row="6" column="2">
+       <item row="2" column="1" alignment="Qt::AlignLeft">
+        <widget class="QLabel" name="titleBarFontLabel">
+         <property name="text">
+          <string>Title &amp;font:</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+         </property>
+         <property name="buddy">
+          <cstring>titleBarFont</cstring>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="2">
+        <widget class="KFontRequester" name="titleBarFont" native="true"/>
+       </item>
+       <item row="2" column="3">
+        <widget class="QCheckBox" name="systemTitleBarFont">
+         <property name="text">
+          <string>Use Plasma’s window title font</string>
+         </property>
+         <property name="toolTip">
+          <string>Follow the window title font from Plasma’s font settings. Choosing another font turns this off.</string>
+         </property>
+        </widget>
+       </item>
+       <item row="7" column="2">
         <widget class="QComboBox" name="hideTitleBar">
          <item>
           <property name="text">
@@ -300,7 +326,7 @@
          </property>
         </widget>
        </item>
-       <item row="7" column="2">
+       <item row="8" column="2">
         <widget class="QSpinBox" name="cornerRadiusSpinBox">
          <property name="suffix">
           <string> px</string>
@@ -341,7 +367,7 @@
          </property>
         </widget>
        </item>
-       <item row="4" column="2">
+       <item row="5" column="2">
         <widget class="QSpinBox" name="buttonPadding">
          <property name="enabled">
           <bool>true</bool>
@@ -354,7 +380,7 @@
          </property>
         </widget>
        </item>
-       <item row="5" column="2">
+       <item row="6" column="2">
          <widget class="QSpinBox" name="hOffset">
            <property name="enabled">
              <bool>true</bool>
@@ -380,14 +406,14 @@
          </property>
         </widget>
        </item>
-       <item row="11" column="1" colspan="4">
+       <item row="12" column="1" colspan="4">
         <widget class="QCheckBox" name="matchColorForTitleBar">
          <property name="text">
           <string>Match Title Bar to Window color</string>
          </property>
         </widget>
        </item>
-       <item row="12" column="1" colspan="4">
+       <item row="13" column="1" colspan="4">
          <widget class="QCheckBox" name="systemForegroundColor">
            <property name="text">
              <string>Use System Foreground Colors</string>
@@ -730,6 +756,11 @@
    <header>kcolorbutton.h</header>
   </customwidget>
   <customwidget>
+   <class>KFontRequester</class>
+   <extends>QWidget</extends>
+   <header>kfontrequester.h</header>
+  </customwidget>
+  <customwidget>
    <class>Breeze::ExceptionListWidget</class>
    <extends>QWidget</extends>
    <header>config/breezeexceptionlistwidget.h</header>
@@ -742,6 +773,8 @@
   <tabstop>macOsButtonLayout</tabstop>
   <tabstop>titleAlignment</tabstop>
   <tabstop>fractionalTitleSpacing</tabstop>
+  <tabstop>titleBarFont</tabstop>
+  <tabstop>systemTitleBarFont</tabstop>
   <tabstop>buttonSize</tabstop>
   <tabstop>buttonSpacing</tabstop>
   <tabstop>buttonPadding</tabstop>

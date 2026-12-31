@@ -1,3 +1,9 @@
+Unreleased
+----------
+
+* Added a title font option, with a font dialog. (#94)
+* Changed the default settings: titles centered across the full width, 10 px corner radius and 2 px horizontal offset.
+
 V3.0.0
 ----------
 

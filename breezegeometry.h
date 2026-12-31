@@ -62,8 +62,11 @@ namespace Breeze
         return QRectF(frame.topLeft(), QSizeF(frame.width(), height));
     }
 
-    inline QFont titleFont(QFont font, bool fractionalSpacing)
+    inline QFont titleFont(QFont font, const QString &custom, bool fractionalSpacing)
     {
+        // An unreadable custom font leaves the system font unchanged.
+        if (!custom.isEmpty())
+            font.fromString(custom);
         // Keep vertical hinting and let Qt shape the text with fractional horizontal advances.
         if (fractionalSpacing)
             font.setHintingPreference(QFont::PreferVerticalHinting);

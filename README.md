@@ -151,6 +151,13 @@ cmake --build build/release --parallel 3
 sudo cmake --install build/release
 ```
 
+Or alternatively,
+
+```sh
+chmod +x ./install.sh
+./install.sh
+```
+
 Open **System Settings → Colors & Themes → Window Decorations**, select
 **Sierra Breeze Enhanced** and click **Apply**. If the list was already open,
 close and reopen System Settings. If KWin still shows the previous build,
@@ -171,6 +178,10 @@ spacing**. Full font hinting rounds each letter to a whole pixel, and some fonts
 show it more than others. **macOS buttons on the left** shows Close, Minimize and
 Maximize on the left and ignores Plasma's **Titlebar Buttons** layout, including
 any extra buttons, until you turn it off.
+
+Window titles use Plasma's window title font. To use another one, pick it under
+**Title font**. Turn on **Use Plasma's window title font** to go back. Button
+size still follows Plasma's font.
 
 The **General** tab also controls title alignment, button style and spacing,
 the title bar gradient and opacity. Use **Window-Specific Overrides** to match
@@ -196,6 +207,13 @@ built, run the uninstall target using the original build directory.
 
 ```sh
 sudo cmake --build build/release --target uninstall
+```
+
+Or alternatively
+
+```sh
+chmod +x ./uninstall.sh
+./uninstall.sh
 ```
 
 Keep the build directory until uninstall completes. Your personal settings

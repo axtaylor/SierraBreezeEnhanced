@@ -650,7 +650,7 @@ namespace Breeze
         else
         {
 
-            QFontMetrics fm(titleFont(s->font(), m_internalSettings->fractionalTitleSpacing()));
+            QFontMetrics fm(titleFont(s->font(), m_internalSettings->titleBarFont(), m_internalSettings->fractionalTitleSpacing()));
             top += qMax(fm.height(), buttonHeight());
 
             // padding below
@@ -878,7 +878,7 @@ namespace Breeze
         m_leftButtons->paint(painter, repaintRegion);
         m_rightButtons->paint(painter, repaintRegion);
 
-        const QFont font = titleFont(s->font(), m_internalSettings->fractionalTitleSpacing());
+        const QFont font = titleFont(s->font(), m_internalSettings->titleBarFont(), m_internalSettings->fractionalTitleSpacing());
         const QFontMetricsF metrics(font, painter->device());
         const auto [bounds, alignment] = captionRect(metrics);
         if (bounds.isEmpty() || !bounds.intersects(repaintRegion))

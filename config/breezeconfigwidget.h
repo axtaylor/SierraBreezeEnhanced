@@ -69,6 +69,12 @@ namespace Breeze
 
         private:
 
+        //* show a title font setting. Empty follows Plasma's window title font
+        void setTitleBarFont( const QString& );
+
+        //* title font setting selected in the ui
+        QString titleBarFont() const;
+
         //* ui
         Ui_BreezeConfigurationUI m_ui;
 
