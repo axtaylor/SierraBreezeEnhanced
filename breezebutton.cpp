@@ -420,6 +420,7 @@ namespace Breeze
         painter->translate( 1, 1 );
 
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
 
         // render background
         QColor backgroundColor;
@@ -1486,6 +1487,8 @@ namespace Breeze
         }
 
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
+
         painter->setRenderHints( QPainter::Antialiasing );
 
         // same coordinates as the other macOS styles: the button is centered on (9, 9)
@@ -1686,6 +1689,8 @@ namespace Breeze
 
         const qreal width( m_iconSize.width() );
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
+
         if ( d->internalSettings()->animationsEnabled() ) {
           painter->scale( width/20, width/20 );
           painter->translate( 1, 1 );
@@ -2183,6 +2188,8 @@ namespace Breeze
 
         const qreal width( m_iconSize.width() );
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
+
         if ( d->internalSettings()->animationsEnabled() ) {
           painter->scale( width/20, width/20 );
           painter->translate( 1, 1 );
@@ -2699,6 +2706,7 @@ namespace Breeze
         painter->translate( 1, 1 );
 
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
 
         bool inactiveWindow( d && !d->window()->isActive() );
         bool isMatchTitleBarColor( d && d->internalSettings()->matchColorForTitleBar() );
@@ -3034,6 +3042,7 @@ namespace Breeze
         painter->translate( 1, 1 );
 
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
 
         bool inactiveWindow( d && !d->window()->isActive() );
         bool isMatchTitleBarColor( d && d->internalSettings()->matchColorForTitleBar() );
@@ -3372,6 +3381,8 @@ namespace Breeze
         QColor lightSymbolColor = QColor(250, 251, 252);
 
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
+
         QColor titleBarColor (d->titleBarColor());
 
         QColor symbolColor;
@@ -3746,6 +3757,8 @@ namespace Breeze
         QColor lightSymbolColor = QColor(250, 251, 252);
 
         auto d = qobject_cast<Decoration*>( decoration() );
+        if(!d) {return;}
+
         QColor titleBarColor (d->titleBarColor());
 
         QColor symbolColor;
