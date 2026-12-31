@@ -651,15 +651,11 @@ namespace Breeze
         {
 
             QFontMetrics fm(titleFont(s->font(), m_internalSettings->titleBarFont(), m_internalSettings->fractionalTitleSpacing()));
-            top += qMax(fm.height(), buttonHeight());
+            // The text may use the button padding, so the title font only resizes the bar when it does not fit.
+            top = qMax(fm.height(), buttonHeight() + 2 * m_internalSettings->buttonPadding());
 
-            // padding below
-            // extra pixel is used for the active window outline
-            const int baseSize = s->smallSpacing();
-            top += baseSize * Metrics::TitleBar_BottomMargin + m_internalSettings->buttonPadding(); // + 1;
-
-            // padding above
-            top += baseSize * TitleBar_TopMargin + m_internalSettings->buttonPadding();
+            // margins above and below
+            top += s->smallSpacing() * (Metrics::TitleBar_TopMargin + Metrics::TitleBar_BottomMargin);
         }
 
         setBorders(QMargins(left, top, right, bottom));
@@ -888,7 +884,7 @@ namespace Breeze
         painter->setFont(font);
         painter->setPen(fontColor());
         const QString caption = metrics.elidedText(c->caption(), Qt::ElideMiddle, bounds.width());
-        painter->drawText(bounds, alignment | Qt::TextSingleLine | Qt::AlignAbsolute, caption);
+        painter->drawText(bounds.translated(0, capitalShift(metrics)), alignment | Qt::TextSingleLine | Qt::AlignAbsolute, caption);
         painter->restore();
     }
 

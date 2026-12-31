@@ -2,6 +2,8 @@ Unreleased
 ----------
 
 * Added a title font option, with a font dialog. (#94)
+* The title bar height now comes from the button size and padding. The title font only makes it taller when the text does not fit.
+* Centered window titles on their capital letters, so they line up with the buttons across fonts.
 * Changed the default settings: titles centered across the full width, 10 px corner radius and 2 px horizontal offset.
 
 V3.0.0

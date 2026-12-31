@@ -381,20 +381,64 @@ private Q_SLOTS:
             QCOMPARE(render(), idle);
         }
 
-        // A custom title font resizes the title bar. Clearing it follows Plasma's font again.
+        // The buttons and their padding set the title bar height. A title font only grows it when its text does not fit.
         const auto plasmaTitle = render();
         const auto plasmaTop = decoration->borderTop();
-        QFont large = plasma->font();
-        large.setPointSize(40);
-        settings.setTitleBarFont(large.toString());
-        QVERIFY(reload());
-        QCoreApplication::processEvents();
-        QVERIFY(decoration->borderTop() > plasmaTop);
+        const qreal buttonSize = decoration->findChildren<Group *>().last()->buttons().first()->geometry().width();
+        const qreal room = buttonSize + 2 * settings.buttonPadding();
+        const qreal margins = 2 * plasma->smallSpacing();
+        QFont title = plasma->font();
+        QSet<bool> covered;
+        for (int size = 8; size <= 40; ++size) {
+            title.setPixelSize(size);
+            settings.setTitleBarFont(title.toString());
+            QVERIFY(reload());
+            QCoreApplication::processEvents();
+            const qreal line = QFontMetrics(title).height();
+            QCOMPARE(decoration->borderTop(), qMax(room, line) + margins);
+            covered.insert(line > room);
+        }
+        QCOMPARE(covered.size(), 2);
         settings.setTitleBarFont(QString());
         QVERIFY(reload());
         QCoreApplication::processEvents();
         QCOMPARE(decoration->borderTop(), plasmaTop);
         QCOMPARE(render(), plasmaTitle);
+
+        // Capitals line up with the buttons, whatever space the font reserves around its letters.
+        QVERIFY(setActive(true));
+        for (const auto &family : {plasma->font().family(), QStringLiteral("Noto Sans"), QStringLiteral("Open Sans")}) {
+            title.setFamily(family);
+            for (int size = 10; size <= 16; ++size) {
+                title.setPixelSize(size);
+                if (QFontMetrics(title).height() > room)
+                    continue;
+                settings.setTitleBarFont(title.toString());
+                QVERIFY(reload());
+                QCoreApplication::processEvents();
+                QVERIFY(client->setProperty("caption", QString()));
+                const auto untitled = render();
+                QVERIFY(client->setProperty("caption", QStringLiteral("H")));
+                const auto titled = render();
+                int top = -1;
+                int bottom = -1;
+                for (int y = 0; y < decoration->borderTop(); ++y) {
+                    for (int x = 0; x < titled.width(); ++x) {
+                        if (qAbs(qGray(titled.pixel(x, y)) - qGray(untitled.pixel(x, y))) > 64) {
+                            top = top < 0 ? y : top;
+                            bottom = y + 1;
+                            break;
+                        }
+                    }
+                }
+                QVERIFY(top >= 0);
+                const auto closeButton = decoration->findChildren<Group *>().last()->buttons().last()->geometry();
+                const qreal offset = (top + bottom) / 2. - (closeButton.top() + buttonSize / 2);
+                QVERIFY2(qAbs(offset) <= 0.5, qPrintable(QStringLiteral("%1 %2px is off by %3").arg(family).arg(size).arg(offset)));
+            }
+        }
+        settings.setTitleBarFont(QString());
+        QVERIFY(reload());
 
         // KWin applies new borders some time after a reload. The layout must match once it does.
         QVERIFY(client->setProperty("maximizedHorizontally", false));
