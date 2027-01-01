@@ -1,8 +1,6 @@
 # Sierra Breeze Enhanced
 
-Sierra Breeze Enhanced is a native KWin window decoration for KDE Plasma 6. It lets
-you position the window title, customize buttons and shadows, and control how
-corners look when a window is tiled or maximized.
+A native KWin window decoration for KDE Plasma 6.
 
 ## Desktop Appearance
 
@@ -74,11 +72,6 @@ Use a Plasma 6.3 or newer desktop with **KDecoration3** development files that
 match your installed KWin. The build uses C++20, Qt 6.6 or newer, KDE Frameworks
 6, CMake and Extra CMake Modules. Build the plugin again after a KWin upgrade
 if Plasma can no longer load it.
-
-The package commands below install **build dependencies**. Download the source
-from this repository's **Code** menu, extract it, and open a terminal in the
-directory containing `CMakeLists.txt`. Once you've installed the dependencies for
-your distribution, continue to [Build and activate](#build-and-activate).
 
 ### Fedora KDE Plasma Desktop
 
@@ -155,35 +148,36 @@ cmake --build build/release --parallel 3
 sudo cmake --install build/release
 ```
 
-Open **System Settings → Colors & Themes → Window Decorations**, select
-**Sierra Breeze Enhanced** and click **Apply**. If the list was already open,
-close and reopen System Settings. If KWin still shows the previous build,
-save your work and sign out and back in.
+Open **System Settings → Colors & Themes → Window Decorations**, and select
+**Sierra Breeze Enhanced**. KWin may have to be replaced after building to load the decoration.
 
-## Customize the decoration
+## Customize
 
-Click the edit icon on the Sierra Breeze Enhanced tile to open its settings.
-The top corners are rounded by default. Set the **corner radius** to zero for
-square corners. Rounding the top corners of maximized windows and rounding the
-bottom corners are both off by default. The bottom-corner option applies to
-windows without borders, so set Plasma's **Window border size** to **No window
-borders** to use it. Its checkbox appears when KWin supports clipping borderless
-windows.
+The settings panel exposes configurations for;
 
-If letters in window titles look unevenly spaced, turn on **Fractional letter
-spacing**. Full font hinting rounds each letter to a whole pixel, and some fonts
-show it more than others. **macOS buttons on the left** shows Close, Minimize and
-Maximize on the left and ignores Plasma's **Titlebar Buttons** layout, including
-any extra buttons, until you turn it off.
+| Category | Setting | Configurable |
+| --- | --- | --- |
+| **Title** | Alignment | Left, center, center (full width) or right |
+| | Font | Plasma's window title font or any installed font |
+| | Letter spacing | Fractional spacing for titles with uneven gaps |
+| **Buttons** | Style | Golden Gate, Tahoe, Sierra Breeze, Plasma, Gnome and symbol styles |
+| | Position | Plasma's button layout or macOS layout |
+| | Size | Tiny to very large |
+| | Spacing | Gap between buttons |
+| | Padding | Space around the buttons, which also sets the title bar height |
+| | Horizontal offset | Extra distance from the side of the window |
+| | Unison hovering | Light up all buttons when the pointer is over one |
+| **Window** | Title bar visibility | Hide it never, when maximized or always |
+| | Corner radius | How round the corners are, or 0 for square |
+| | Corner rounding | Round the top corners when maximized, and the bottom corners on windows with no borders |
+| | Background | Opacity and gradient |
+| | Colors | Match the title bar to the window color, or use the system foreground colors |
+| | Separator | Line between the title bar and the window |
+| **Effects** | Animations | Turn on or off and set the duration |
+| | Shadows | Size, strength and color, with separate settings for inactive windows |
+| **Overrides** | Window-specific rules | Different settings for windows matched by title or class |
 
-Window titles use Plasma's window title font. To use another one, pick it under
-**Title font**. Turn on **Use Plasma's window title font** to go back. Button
-size still follows Plasma's font.
 
-The **General** tab also controls title alignment, button style and spacing,
-the title bar gradient and opacity. Use **Window-Specific Overrides** to match
-a window title or class with a regular expression. **Only for modal dialogs**
-limits a rule to modal windows.
 
 ![Sierra Breeze Enhanced settings](screenshots/SBE_settings.png)
 
@@ -218,5 +212,4 @@ Sierra Breeze Enhanced started as a fork of Breeze Enhanced. It builds on Breeze
 Sierra Breeze and Breeze Enhanced, with work by Salva Ardid, Tsu Jan,
 the KDE window decoration authors and the contributors listed in the
 [change log](ChangeLog) and repository history. The combined project is
-distributed under the [GNU GPL v3](LICENSE). Individual source files retain
-their copyright and license notices.
+distributed under the [GNU GPL v3](LICENSE).
